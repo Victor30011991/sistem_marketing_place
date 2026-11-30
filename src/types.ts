@@ -700,12 +700,12 @@ export interface Conta {
 }
 
 /** Posta Aí: estilos de arte para o Instagram. Posições e tamanhos são frações (0–1) da arte. */
-export type CorArte = 'primaria' | 'destaque' | 'creme' | 'escuro' | 'branco';
+export type CorArte = 'primaria' | 'destaque' | 'creme' | 'escuro' | 'branco' | 'kraft';
 export type FamiliaArte = string; // 'manuscrita' | 'script' | 'elegante' | 'gorda' | 'forte' | 'simples' | 'f:<id da letra salva>'
 export type CampoArte = 'titulo' | 'subtitulo' | 'chamada' | 'preco' | 'livre';
 export interface CamadaArte {
   id: string;
-  tipo: 'foto' | 'texto' | 'forma' | 'logo' | 'enfeite' | 'lista' | 'selo';
+  tipo: 'foto' | 'texto' | 'forma' | 'logo' | 'enfeite' | 'lista' | 'selo' | 'qr';
   x: number;
   y: number;
   w: number;
@@ -739,11 +739,20 @@ export interface CamadaArte {
   enfeite?: string;
   /** lista: cor das faixas */
   faixa?: CorArte;
+  // qr
+  qr?: 'pix' | 'catalogo' | 'instagram' | 'whatsapp' | 'link';
+  /** qr: endereço quando é "outro link" */
+  link?: string;
+  // logo
+  /** logo: tira o fundo claro da imagem (logo em JPG com fundo bege/branco) */
+  semFundo?: boolean;
 }
 export interface EstiloArte {
   id: string;
   nome: string;
   fundo: CorArte;
+  /** textura por cima da cor do fundo */
+  textura?: 'papel';
   camadas: CamadaArte[];
 }
 export interface FonteSalva {

@@ -1207,3 +1207,7 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 .lote-cont { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--muted); font-size: .85rem; white-space: nowrap; }
 .lote-cont input { width: 72px; }
 .lote-cont select { width: auto; }
+.pa-campos { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+.pa-campos .pa-chip { font-size: .8rem; }
+.pa-legenda-2 { font-size: 1rem; margin: 18px 0 6px; }
+.pa-subir-logo { margin: 6px 0; }
