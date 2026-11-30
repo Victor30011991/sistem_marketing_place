@@ -13,6 +13,8 @@ export interface ConteudoArte {
   itens: string[];
 }
 import { filtrarPixels, temAjuste } from '../core/filtroFoto';
+import { preencher, textoQr, type DadosArte } from '../core/arteLoja';
+import { qrMatriz } from '../core/qr';
 export { FILTROS_FOTO } from '../core/filtroFoto';
 export interface AjusteFoto {
   zoom: number;
@@ -64,6 +66,8 @@ export interface OpcoesArte {
   /** prévia: mostra o lugar da foto vazia e a peça escolhida */
   previa?: boolean;
   selecionada?: string | null;
+  /** dados da loja para os campos {horarios}, {pix_nome}… e os QR codes */
+  dados?: DadosArte;
 }
 
 export const AJUSTE_PADRAO: AjusteFoto = { zoom: 1, fx: 0, fy: 0 };
@@ -303,7 +307,122 @@ function lista(ctx: CanvasRenderingContext2D, c: CamadaArte, itens: string[], b:
 
 // ----------------------------------------------------------------------- arte
 
-const valorDe = (c: CamadaArte, k: ConteudoArte) => (c.campo && c.campo !== 'livre' ? (k[c.campo] ?? '') : (c.texto ?? ''));
+const valorDe = (c: CamadaArte, k: ConteudoArte, d?: DadosArte) => preencher(c.campo && c.campo !== 'livre' ? (k[c.campo] ?? '') : (c.texto ?? ''), d);
+
+/** Textura de papel: grão fino e cantos um pouco mais escuros. Sempre o mesmo grão (não muda a cada desenho). */
+let grao: HTMLCanvasElement | null = null;
+function texturaPapel(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  if (!grao && typeof document !== 'undefined') {
+    grao = document.createElement('canvas');
+    grao.width = grao.height = 256;
+    const g = grao.getContext('2d')!;
+    const img = g.createImageData(256, 256);
+    let s = 12345;
+    const rnd = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = rnd();
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v > 0.5 ? 255 : 60;
+      img.data[i + 3] = Math.round(Math.abs(v - 0.5) * 46);
+    }
+    g.putImageData(img, 0, 0);
+  }
+  ctx.save();
+  if (grao) {
+    ctx.fillStyle = ctx.createPattern(grao, 'repeat')!;
+    ctx.fillRect(0, 0, W, H);
+  }
+  // manchas suaves e cantos escuros, como papel de verdade
+  const manchas: [number, number, number][] = [[0.2, 0.15, 0.35], [0.8, 0.45, 0.3], [0.35, 0.8, 0.4]];
+  for (const [mx, my, r] of manchas) {
+    const g = ctx.createRadialGradient(mx * W, my * H, 0, mx * W, my * H, r * Math.max(W, H));
+    g.addColorStop(0, 'rgba(255,250,240,0.10)');
+    g.addColorStop(1, 'rgba(255,250,240,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const v = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.45, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+  v.addColorStop(0, 'rgba(60,35,10,0)');
+  v.addColorStop(1, 'rgba(60,35,10,0.28)');
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+/** QR code com a margem branca, sempre escuro sobre branco (para a câmera ler em qualquer fundo). */
+function desenharQr(ctx: CanvasRenderingContext2D, c: CamadaArte, b: Caixa, W: number, op: OpcoesArte) {
+  const s = Math.min(b.w, b.h);
+  const q = { x: b.x + (b.w - s) / 2, y: b.y + (b.h - s) / 2, w: s, h: s };
+  const t = textoQr(c.qr, c.link, op.dados);
+  if (!t) {
+    if (!op.previa) return;
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.roundRect(q.x, q.y, q.w, q.h, s * 0.05);
+    ctx.fill();
+    ctx.fillStyle = '#5a4636';
+    ctx.font = `600 ${W * 0.028}px "DM Sans Variable", Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const falta = c.qr === 'pix' ? ['Cadastre a', 'chave Pix'] : c.qr === 'link' ? ['Digite', 'o link'] : ['Falta o', c.qr === 'instagram' ? 'Instagram' : 'WhatsApp'];
+    falta.forEach((l, i) => ctx.fillText(l, q.x + s / 2, q.y + s / 2 + (i - 0.5) * W * 0.034));
+    return;
+  }
+  let m: boolean[][];
+  try {
+    m = qrMatriz(t, 'M');
+  } catch {
+    return;
+  }
+  const n = m.length + 4;
+  const mod = s / n;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.roundRect(q.x, q.y, q.w, q.h, s * 0.04);
+  ctx.fill();
+  const tinta = corArte(c.cor ?? 'escuro', op.loja, op.variacao);
+  const lum = (hex: string) => {
+    const v = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+    return (0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) / 255;
+  };
+  ctx.fillStyle = lum(tinta) < 0.45 ? tinta : '#1E1A17';
+  m.forEach((lin, r) =>
+    lin.forEach((on, k) => {
+      if (on) ctx.fillRect(q.x + (k + 2) * mod, q.y + (r + 2) * mod, mod + 0.6, mod + 0.6);
+    }),
+  );
+}
+
+/** Logo sem o fundo claro (JPG com fundo bege/branco): a cor do canto some. */
+const cacheSemFundo = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+function logoSemFundo(img: HTMLImageElement): HTMLImageElement | HTMLCanvasElement {
+  if (typeof document === 'undefined') return img;
+  const c = cacheSemFundo.get(img);
+  if (c) return c;
+  const s = Math.min(1, 900 / Math.max(img.width, img.height));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(img.width * s));
+  cv.height = Math.max(1, Math.round(img.height * s));
+  const g = cv.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(img, 0, 0, cv.width, cv.height);
+  try {
+    const d = g.getImageData(0, 0, cv.width, cv.height);
+    const p = d.data;
+    // cor do fundo: média dos quatro cantos
+    const cantos = [0, (cv.width - 1) * 4, (cv.height - 1) * cv.width * 4, (cv.height * cv.width - 1) * 4];
+    if (cantos.some((i) => p[i + 3] < 200)) return (cacheSemFundo.set(img, cv), cv); // já é PNG transparente
+    const bg = [0, 1, 2].map((k) => cantos.reduce((a, i) => a + p[i + k], 0) / 4);
+    for (let i = 0; i < p.length; i += 4) {
+      const dist = Math.abs(p[i] - bg[0]) + Math.abs(p[i + 1] - bg[1]) + Math.abs(p[i + 2] - bg[2]);
+      if (dist < 40) p[i + 3] = 0;
+      else if (dist < 80) p[i + 3] = Math.round((p[i + 3] * (dist - 40)) / 40);
+    }
+    g.putImageData(d, 0, 0);
+  } catch {
+    /* imagem de outro site: fica como veio */
+  }
+  cacheSemFundo.set(img, cv);
+  return cv;
+}
 
 export function desenharArte(ctx: CanvasRenderingContext2D, estilo: EstiloArte, k: ConteudoArte, op: OpcoesArte, escala = 1) {
   const { w: W, h: H } = FORMATOS_ARTE[op.formato];
@@ -311,6 +430,7 @@ export function desenharArte(ctx: CanvasRenderingContext2D, estilo: EstiloArte, 
   ctx.setTransform(escala, 0, 0, escala, 0, 0);
   ctx.fillStyle = corArte(estilo.fundo, op.loja, op.variacao);
   ctx.fillRect(0, 0, W, H);
+  if (estilo.textura === 'papel') texturaPapel(ctx, W, H);
   for (const c of estilo.camadas) {
     const b: Caixa = { x: c.x * W, y: c.y * H, w: c.w * W, h: c.h * H };
     ctx.save();
@@ -342,7 +462,12 @@ export function desenharArte(ctx: CanvasRenderingContext2D, estilo: EstiloArte, 
         ctx.fillRect(r.x, r.y, r.w, r.h);
       }
     } else if (c.tipo === 'logo') {
-      if (op.logo) {
+      if (op.logo && c.mascara === 'retangulo') {
+        // logo inteira, sem cortar em círculo
+        const img = c.semFundo ? logoSemFundo(op.logo) : op.logo;
+        const q = encaixar(b, img.width / img.height);
+        ctx.drawImage(img, q.x, q.y, q.w, q.h);
+      } else if (op.logo) {
         const s = Math.min(b.w, b.h);
         const q = { x: b.x + (b.w - s) / 2, y: b.y + (b.h - s) / 2, w: s, h: s };
         recortar(ctx, 'circulo', q);
@@ -367,13 +492,15 @@ export function desenharArte(ctx: CanvasRenderingContext2D, estilo: EstiloArte, 
       if (e?.cheio) ctx.fill(enfeite(c.enfeite));
       else ctx.stroke(enfeite(c.enfeite));
       ctx.setTransform(t);
+    } else if (c.tipo === 'qr') {
+      desenharQr(ctx, c, b, W, op);
     } else if (c.tipo === 'texto') {
-      const v = valorDe(c, k).trim();
+      const v = valorDe(c, k, op.dados).trim();
       if (v) texto(ctx, c, v, b, W, op);
     } else if (c.tipo === 'lista') {
       lista(ctx, c, k.itens.slice(0, 7), b, W, op);
     } else if (c.tipo === 'selo') {
-      const v = valorDe(c, k).trim();
+      const v = valorDe(c, k, op.dados).trim();
       if (v) selo(ctx, c, v, b, W, op);
     }
     ctx.restore();

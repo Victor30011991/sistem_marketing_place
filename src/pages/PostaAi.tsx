@@ -6,7 +6,8 @@ import { Icon } from '../ui/icons';
 import { logoSrc } from '../ui/logo';
 import { fotoProduto } from '../ui/foto';
 import { newId } from '../core/normalize';
-import { contatosLoja } from '../core/orcamentos';
+import { cfgOrcamento, contatosLoja } from '../core/orcamentos';
+import { CAMPOS_LOJA, FONTES_QR, dadosArteLoja } from '../core/arteLoja';
 import { ANGULOS, TEMAS, entender, sugerirLegendas, type Sugestao, type Tema } from '../core/legendas';
 import { FORMATOS_IDEIA, TIPOS_IDEIA, frasesArriscadas, gerarIdeias, ideiaLivre, legendaCompleta, type Ideia } from '../core/postaai';
 import { CORES_ARTE, ENFEITES, ESTILOS_PRONTOS, FAMILIAS_ARTE, FORMATOS_ARTE, VARIACOES, corArte, novaCamada, type FormatoArte } from '../core/estilosArte';
@@ -33,7 +34,7 @@ const hojeLocal = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-const ROTULO_TIPO: Record<CamadaArte['tipo'], string> = { foto: 'Foto', texto: 'Texto', forma: 'Faixa / forma', logo: 'Logo', enfeite: 'Enfeite', lista: 'Lista em faixas', selo: 'Selo' };
+const ROTULO_TIPO: Record<CamadaArte['tipo'], string> = { foto: 'Foto', texto: 'Texto', forma: 'Faixa / forma', logo: 'Logo', enfeite: 'Enfeite', lista: 'Lista em faixas', selo: 'Selo', qr: 'QR code' };
 const SELOS_PRONTOS = ['Novidade', 'Mais vendido', 'Promoção', 'Feito com carinho'];
 const CAMPOS: { id: NonNullable<CamadaArte['campo']>; rotulo: string }[] = [
   { id: 'titulo', rotulo: 'Título' },
@@ -157,7 +158,9 @@ export default function PostaAi() {
   }
 
   // ---------------------------------------------------------------- prévia
-  const opcoes: OpcoesArte = { formato, variacao, loja, logo, fontes, foto, ajuste };
+  const dados = useMemo(() => dadosArteLoja(loja, cfgOrcamento(config.orcamentoCfg), typeof window !== 'undefined' ? window.location.href : ''), [loja, config.orcamentoCfg]);
+  const [outraLogo, setOutraLogo] = useState<HTMLImageElement | null>(null);
+  const opcoes: OpcoesArte = { formato, variacao, loja, logo: outraLogo ?? logo, fontes, foto, ajuste, dados };
   const canvas = useRef<HTMLCanvasElement>(null);
   const [selId, setSelId] = useState<string | null>(null);
   const sel = estilo.camadas.find((c) => c.id === selId) ?? null;
@@ -587,7 +590,7 @@ export default function PostaAi() {
                 <div className="pa-seg" role="group" aria-label="Formato">
                   {(Object.keys(FORMATOS_ARTE) as FormatoArte[]).map((f) => (
                     <button key={f} type="button" aria-pressed={formato === f} className={formato === f ? 'on' : ''} onClick={() => setFormato(f)}>
-                      {f === 'feed' ? 'Feed' : 'Story'}
+                      {f === 'feed' ? 'Feed' : f === 'story' ? 'Story' : 'A4'}
                     </button>
                   ))}
                 </div>
@@ -677,7 +680,18 @@ export default function PostaAi() {
                         )}
                       </Field>
                       {(sel.campo ?? 'livre') === 'livre' && (
-                        <Field label="Texto">{(id) => <textarea id={id} rows={2} value={sel.texto ?? ''} onChange={(e) => mudarCamada(sel.id, { texto: e.target.value })} />}</Field>
+                        <>
+                          <Field label="Texto" hint="O que está entre chaves, como {horarios}, se preenche com os dados da loja.">
+                            {(id) => <textarea id={id} rows={3} value={sel.texto ?? ''} onChange={(e) => mudarCamada(sel.id, { texto: e.target.value })} />}
+                          </Field>
+                          <div className="pa-campos" role="group" aria-label="Pôr dados da loja no texto">
+                            {CAMPOS_LOJA.map((k) => (
+                              <button key={k.chave} type="button" className="pa-chip" onClick={() => mudarCamada(sel.id, { texto: `${(sel.texto ?? '').replace(/\s+$/, '')}${sel.texto?.trim() ? '\n' : ''}${k.chave}` })}>
+                                + {k.rotulo}
+                              </button>
+                            ))}
+                          </div>
+                        </>
                       )}
                     </>
                   )}
@@ -773,6 +787,60 @@ export default function PostaAi() {
                       </label>
                     </>
                   )}
+                  {sel.tipo === 'qr' && (
+                    <>
+                      <Field label="O que o QR abre">
+                        {(id) => (
+                          <select id={id} value={sel.qr ?? 'catalogo'} onChange={(e) => mudarCamada(sel.id, { qr: e.target.value as CamadaArte['qr'] })}>
+                            {FONTES_QR.map((f) => (
+                              <option key={f.id} value={f.id}>
+                                {f.rotulo}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </Field>
+                      {sel.qr === 'link' && (
+                        <Field label="Endereço" hint="Ex.: https://g.page/sua-loja">
+                          {(id) => <input id={id} value={sel.link ?? ''} inputMode="url" placeholder="https://" onChange={(e) => mudarCamada(sel.id, { link: e.target.value })} />}
+                        </Field>
+                      )}
+                      <p className="muted small">
+                        {sel.qr === 'pix' ? (dados.pix ? 'Pix sem valor: o cliente digita quanto vai pagar.' : 'Cadastre a chave Pix em Orçamento → Pix para o QR aparecer.') : sel.qr === 'catalogo' ? `Abre ${dados.catalogoTexto}` : ''}
+                      </p>
+                    </>
+                  )}
+                  {sel.tipo === 'logo' && (
+                    <>
+                      <label className="check">
+                        <input type="checkbox" checked={sel.mascara === 'retangulo'} onChange={(e) => mudarCamada(sel.id, { mascara: e.target.checked ? 'retangulo' : undefined })} />
+                        <span>Logo inteira (sem cortar em círculo)</span>
+                      </label>
+                      {sel.mascara === 'retangulo' && (
+                        <label className="check">
+                          <input type="checkbox" checked={!!sel.semFundo} onChange={(e) => mudarCamada(sel.id, { semFundo: e.target.checked || undefined })} />
+                          <span>Tirar o fundo claro da logo</span>
+                        </label>
+                      )}
+                      <label className="pa-subir pa-subir-logo">
+                        <Icon name="upload" />
+                        <span>{outraLogo ? 'Trocar a logo desta arte' : 'Usar outra logo (PNG)'}</span>
+                        <input type="file" accept="image/png,image/webp,image/jpeg,image/svg+xml" onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!f) return;
+                          const r = new FileReader();
+                          r.onload = () => void carregarImagem(String(r.result)).then((img) => img && setOutraLogo(img));
+                          r.readAsDataURL(f);
+                        }} />
+                      </label>
+                      {outraLogo && (
+                        <Button variant="ghost" icon="undo" onClick={() => setOutraLogo(null)}>
+                          Voltar para a logo da loja
+                        </Button>
+                      )}
+                    </>
+                  )}
                   {sel.tipo === 'enfeite' && (
                     <Field label="Desenho">
                       {(id) => (
@@ -793,7 +861,7 @@ export default function PostaAi() {
                     </label>
                   )}
                   {sel.tipo !== 'foto' && sel.tipo !== 'logo' && (
-                    <Field label={sel.tipo === 'lista' ? 'Cor do texto' : 'Cor'}>
+                    <Field label={sel.tipo === 'lista' ? 'Cor do texto' : sel.tipo === 'qr' ? 'Cor dos quadradinhos (as claras viram preto, para a câmera ler)' : 'Cor'}>
                       {(id) => (
                         <select id={id} value={sel.cor ?? 'escuro'} onChange={(e) => mudarCamada(sel.id, { cor: e.target.value as CamadaArte['cor'] })}>
                           {CORES_ARTE.map((c) => (
@@ -862,7 +930,37 @@ export default function PostaAi() {
                 </fieldset>
               ) : (
                 <fieldset className="pa-textos">
-                  <legend>Textos da arte</legend>
+                  <legend>Fundo da arte</legend>
+                  <div className="pa-linha">
+                    <Field label="Cor do fundo">
+                      {(id) => (
+                        <select id={id} value={estilo.fundo} onChange={(e) => editar((x) => ({ ...x, fundo: e.target.value as EstiloArte['fundo'] }))}>
+                          {CORES_ARTE.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.rotulo}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </Field>
+                    <label className="check">
+                      <input type="checkbox" checked={estilo.textura === 'papel'} onChange={(e) => editar((x) => ({ ...x, textura: e.target.checked ? 'papel' : undefined }))} />
+                      <span>Textura de papel</span>
+                    </label>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    icon="upload"
+                    onClick={() => {
+                      const c = novaCamada('foto', { x: 0, y: 0, w: 1, h: 1, escurecer: 0.45 });
+                      editar((e) => ({ ...e, camadas: [c, ...e.camadas] }));
+                      setModo('foto');
+                      if (!fotos.length) document.querySelector<HTMLInputElement>('.pa-subir input[type=file]')?.click();
+                    }}
+                  >
+                    Usar foto de fundo
+                  </Button>
+                  <h3 className="pa-legenda-2">Textos da arte</h3>
                   <Field label="Título">{(id) => <input id={id} value={conteudo.titulo} onChange={(e) => set({ titulo: e.target.value })} />}</Field>
                   <Field label="Subtítulo">{(id) => <input id={id} value={conteudo.subtitulo} onChange={(e) => set({ subtitulo: e.target.value })} />}</Field>
                   <Field label="Chamada">{(id) => <input id={id} value={conteudo.chamada} onChange={(e) => set({ chamada: e.target.value })} />}</Field>
@@ -892,6 +990,15 @@ export default function PostaAi() {
                 </Button>
                 <Button variant="ghost" icon="plus" onClick={() => addCamada('logo')}>
                   Logo
+                </Button>
+                <Button variant="ghost" icon="plus" onClick={() => addCamada('qr')}>
+                  QR code
+                </Button>
+                <Button variant="ghost" icon="plus" onClick={() => addCamada('texto', { texto: 'Horários\n{horarios}', familia: 'simples', tamanho: 0.035, cor: 'escuro', sombra: false, h: 0.16 })}>
+                  Horários
+                </Button>
+                <Button variant="ghost" icon="plus" onClick={() => addCamada('texto', { texto: 'Pix\n{pix_nome}\n{pix_chave}', familia: 'simples', tamanho: 0.032, cor: 'escuro', sombra: false, h: 0.12 })}>
+                  Dados do Pix
                 </Button>
               </div>
 

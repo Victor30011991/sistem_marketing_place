@@ -228,6 +228,11 @@ img { display: block; }
 .secao-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 16px 4px; }
 .secao-topo span { color: var(--muted); font-size: .8rem; }
 .secao > h2.secao-cab { margin: 0 16px 6px; }
+/* aba Todos: um título fixo por categoria enquanto a lista passa */
+.todos-cat { margin-top: 8px; }
+.todos-cab { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 16px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.todos-cab h3 { margin: 0; font: 700 1.05rem/1.2 var(--serif); }
+.todos-cab span { color: var(--muted); font-size: .78rem; white-space: nowrap; }
 
 .banner { padding: 14px 0 2px; }
 .banner-trilho { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; padding: 0 16px; scrollbar-width: none; }

@@ -276,6 +276,17 @@ export const MODELOS_IDEIA: Modelo[] = [
     estilo: 'lista',
   },
   {
+    id: 'loja-placa',
+    tipo: 'loja',
+    formato: 'story',
+    titulo: 'Horários, Pix e catálogo',
+    subtitulo: 'para o balcão e o story fixo',
+    chamada: 'Aponte a câmera e peça',
+    legenda: 'Salva aí! 📌 Nossos horários, o Pix da loja e o catálogo para pedir sem sair de casa.\nÉ só apontar a câmera para o QR code 🌿',
+    tags: ['#pequenonegocio', '#peçapeloWhatsApp'],
+    estilo: 'loja-info',
+  },
+  {
     id: 'loja-bastidores',
     tipo: 'loja',
     formato: 'reel',

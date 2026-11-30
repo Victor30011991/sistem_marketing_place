@@ -680,6 +680,8 @@
   ];
   function iconeCat(nome) {
     var n = semAcento(nome), p = '<path d="M5 9h14l-1.5 11h-11zM9 9V7a3 3 0 016 0v2"/>';
+    if (n === 'todos') p = '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>';
+    else
     for (var i = 0; i < ICONES_CAT.length; i++) if (ICONES_CAT[i][0].test(n)) { p = ICONES_CAT[i][1]; break; }
     var s = icone('mais', 26); s.innerHTML = p; return s; // caminhos fixos deste arquivo
   }
@@ -690,7 +692,10 @@
       dados.categorias.forEach(function (c, idx) { if (c.nome === nome && c.itens.length) out.push({ chave: 'c' + idx, c: c }); });
       if (nome === 'Mais vendidos' && kits.length) out.push({ chave: 'kits', c: { nome: 'Kits e combos', itens: [] }, kits: true });
     });
-    categoriasReais().forEach(function (x) { out.push({ chave: 'c' + x.idx, c: x.c }); });
+    var reais = categoriasReais();
+    reais.forEach(function (x) { out.push({ chave: 'c' + x.idx, c: x.c }); });
+    // "Todos": a loja inteira numa lista, separada por categoria (logo depois de Mais vendidos)
+    if (reais.length > 1) out.splice(out.length && out[0].c.nome === 'Mais vendidos' ? 1 : 0, 0, { chave: 'todos', c: { nome: 'Todos', itens: [] }, todos: reais });
     return out;
   }
   /**
@@ -837,6 +842,21 @@
       if (!abas.some(function (a) { return a.chave === ui.cat; })) ui.cat = abas[0].chave;
       var atual = abas.filter(function (a) { return a.chave === ui.cat; })[0];
       main.appendChild(quadradinhos(abas, ui.cat));
+      if (atual.todos) {
+        var total = 0;
+        var secoes = atual.todos.map(function (x) {
+          var ul = h('ul', { class: 'lista' });
+          x.c.itens.forEach(function (it) { total++; ul.appendChild(linha(mapa[item(x.c.nome, it).chave] || item(x.c.nome, it))); });
+          var porPeso = x.c.itens.every(function (i) { return i.pk > 0; });
+          return h('section', { class: 'todos-cat', 'aria-label': x.c.nome },
+            h('div', { class: 'todos-cab' }, h('h3', { text: x.c.nome }), h('span', { text: x.c.itens.length + (x.c.itens.length === 1 ? ' produto' : ' produtos') + (porPeso ? ' · preço por 100 g' : '') })),
+            ul);
+        });
+        main.appendChild(h.apply(null, ['section', { class: 'secao', 'aria-live': 'polite' },
+          h('div', { class: 'secao-topo' }, h('h2', { class: 'secao-cab', text: 'Todos os produtos' }), h('span', { text: total + ' produtos' }))].concat(secoes)));
+        if (manter) window.scrollTo(0, y);
+        return;
+      }
       var lista = h('ul', { class: 'lista' });
       if (atual.kits) kits.forEach(function (kt) { lista.appendChild(linhaKit(kt)); });
       else atual.c.itens.forEach(function (it) { lista.appendChild(linha(mapa[item(atual.c.nome, it).chave] || item(atual.c.nome, it))); });

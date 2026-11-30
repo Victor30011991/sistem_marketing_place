@@ -6,6 +6,7 @@ import { newId } from './normalize';
 export const FORMATOS_ARTE = {
   feed: { rotulo: 'Feed (4:5)', w: 1080, h: 1350 },
   story: { rotulo: 'Story e Reel (9:16)', w: 1080, h: 1920 },
+  a4: { rotulo: 'A4 para imprimir', w: 1240, h: 1754 },
 } as const;
 export type FormatoArte = keyof typeof FORMATOS_ARTE;
 
@@ -29,6 +30,7 @@ export const CORES_ARTE: { id: CorArte; rotulo: string }[] = [
   { id: 'creme', rotulo: 'Fundo claro' },
   { id: 'escuro', rotulo: 'Escuro' },
   { id: 'branco', rotulo: 'Branco' },
+  { id: 'kraft', rotulo: 'Papel kraft' },
 ];
 
 /** 4 combinações: normal, trocando principal↔destaque, claro↔escuro, e as duas trocas. */
@@ -44,6 +46,7 @@ export function corArte(c: CorArte | undefined, loja: StoreInfo, variacao = 0): 
     case 'creme': return noite ? escuro : claro;
     case 'escuro': return noite ? claro : escuro;
     case 'branco': return '#FFFFFF';
+    case 'kraft': return noite ? '#3B2A1A' : '#D6BF98';
     default: return claro;
   }
 }
@@ -66,6 +69,29 @@ export const ENFEITES: { id: string; rotulo: string; d: string; cheio?: boolean 
 ];
 
 const c = (tipo: CamadaArte['tipo'], x: number, y: number, w: number, h: number, extra: Partial<CamadaArte> = {}): CamadaArte => ({ id: `${tipo}-${x}-${y}`, tipo, x, y, w, h, ...extra });
+
+/** Arte da loja: horários, Pix e catálogo (placa do balcão e story fixo). Tudo editável. */
+export const ESTILO_LOJA: EstiloArte = {
+  id: 'loja-info',
+  nome: 'Arte da loja',
+  fundo: 'kraft',
+  textura: 'papel',
+  camadas: [
+    c('logo', 0.25, 0.03, 0.5, 0.21, { mascara: 'retangulo', semFundo: true }),
+    c('texto', 0.06, 0.255, 0.88, 0.05, { campo: 'livre', texto: 'Horários de funcionamento', familia: 'elegante', tamanho: 0.068, cor: 'escuro' }),
+    c('forma', 0.12, 0.312, 0.76, 0.0022, { cor: 'escuro', opacidade: 0.45 }),
+    c('texto', 0.08, 0.318, 0.84, 0.105, { campo: 'livre', texto: '{horarios}', familia: 'simples', tamanho: 0.036, cor: 'escuro' }),
+    c('forma', 0.12, 0.43, 0.76, 0.0022, { cor: 'escuro', opacidade: 0.45 }),
+    c('texto', 0.04, 0.455, 0.44, 0.045, { campo: 'livre', texto: 'Chave Pix', familia: 'forte', tamanho: 0.07, cor: 'escuro', maiusculas: true }),
+    c('qr', 0.08, 0.505, 0.36, 0.2, { qr: 'pix' }),
+    c('texto', 0.03, 0.71, 0.46, 0.085, { campo: 'livre', texto: '{pix_nome}\n{pix_chave}', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
+    c('forma', 0.4985, 0.455, 0.003, 0.34, { cor: 'escuro', opacidade: 0.45 }),
+    c('texto', 0.52, 0.455, 0.44, 0.045, { campo: 'livre', texto: 'Catálogo', familia: 'forte', tamanho: 0.07, cor: 'escuro', maiusculas: true }),
+    c('qr', 0.56, 0.505, 0.36, 0.2, { qr: 'catalogo' }),
+    c('texto', 0.51, 0.71, 0.46, 0.06, { campo: 'livre', texto: '{catalogo}\nAponte a câmera e peça', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
+    c('texto', 0.06, 0.84, 0.88, 0.12, { campo: 'livre', texto: 'Confira o catálogo dos produtos {loja}!', familia: 'forte', tamanho: 0.085, cor: 'escuro', maiusculas: true }),
+  ],
+};
 
 export const ESTILOS_PRONTOS: EstiloArte[] = [
   {
@@ -162,6 +188,7 @@ export const ESTILOS_PRONTOS: EstiloArte[] = [
       c('logo', 0.8, 0.87, 0.12, 0.09),
     ],
   },
+  ESTILO_LOJA,
 ];
 
 /** Slide do carrossel (um passo/item por slide) e o slide final. */
@@ -197,6 +224,7 @@ export function novaCamada(tipo: CamadaArte['tipo'], extra: Partial<CamadaArte> 
     foto: { x: 0.1, y: 0.1, w: 0.8, h: 0.6, mascara: 'retangulo' },
     logo: { x: 0.42, y: 0.04, w: 0.16, h: 0.12 },
     lista: { x: 0.05, y: 0.2, w: 0.9, h: 0.6, familia: 'simples', tamanho: 0.04, cor: 'branco', faixa: 'escuro' },
+    qr: { x: 0.3, y: 0.55, w: 0.4, h: 0.25, qr: 'catalogo' },
     selo: { x: 0.64, y: 0.6, w: 0.3, h: 0.24, campo: 'preco', familia: 'forte', tamanho: 0.05, cor: 'destaque', formaSelo: 'estrela', girar: -8 },
   };
   return { id: newId(), tipo, x: 0, y: 0, w: 0.5, h: 0.2, ...base[tipo], ...extra } as CamadaArte;
@@ -206,9 +234,10 @@ export function novaCamada(tipo: CamadaArte['tipo'], extra: Partial<CamadaArte> 
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const fr = (v: unknown, d: number, min = 0, max = 1) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d);
-const CORES: CorArte[] = ['primaria', 'destaque', 'creme', 'escuro', 'branco'];
+const CORES: CorArte[] = ['primaria', 'destaque', 'creme', 'escuro', 'branco', 'kraft'];
 const cor = (v: unknown): CorArte | undefined => (CORES.includes(v as CorArte) ? (v as CorArte) : undefined);
-const TIPOS: CamadaArte['tipo'][] = ['foto', 'texto', 'forma', 'logo', 'enfeite', 'lista', 'selo'];
+const TIPOS: CamadaArte['tipo'][] = ['foto', 'texto', 'forma', 'logo', 'enfeite', 'lista', 'selo', 'qr'];
+const FONTES_QR = ['pix', 'catalogo', 'instagram', 'whatsapp', 'link'] as const;
 const MASCARAS = ['retangulo', 'pote', 'circulo', 'arco', 'arredondado'] as const;
 const CAMPOS = ['titulo', 'subtitulo', 'chamada', 'preco', 'livre'] as const;
 
@@ -219,8 +248,8 @@ function camadaDe(v: unknown): CamadaArte | null {
     tipo: v.tipo as CamadaArte['tipo'],
     x: fr(v.x, 0, -0.5, 1.5),
     y: fr(v.y, 0, -0.5, 1.5),
-    w: fr(v.w, 0.5, 0.01, 2),
-    h: fr(v.h, 0.2, 0.01, 2),
+    w: fr(v.w, 0.5, 0.001, 2),
+    h: fr(v.h, 0.2, 0.001, 2),
   };
   const kc = cor(v.cor);
   if (kc) k.cor = kc;
@@ -243,6 +272,9 @@ function camadaDe(v: unknown): CamadaArte | null {
   if (typeof v.enfeite === 'string' && ENFEITES.some((e) => e.id === v.enfeite)) k.enfeite = v.enfeite;
   const kf = cor(v.faixa);
   if (kf) k.faixa = kf;
+  if (FONTES_QR.includes(v.qr as (typeof FONTES_QR)[number])) k.qr = v.qr as CamadaArte['qr'];
+  if (typeof v.link === 'string') k.link = v.link.slice(0, 300);
+  if (v.semFundo === true) k.semFundo = true;
   return k;
 }
 
@@ -251,7 +283,7 @@ export function estilosDe(raw: unknown): EstiloArte[] | undefined {
   return raw.flatMap((e) => {
     if (!isObj(e) || !Array.isArray(e.camadas)) return [];
     const camadas = e.camadas.map(camadaDe).filter((x): x is CamadaArte => !!x).slice(0, 40);
-    return [{ id: typeof e.id === 'string' && e.id ? e.id : newId(), nome: typeof e.nome === 'string' && e.nome.trim() ? e.nome.slice(0, 60) : 'Meu estilo', fundo: cor(e.fundo) ?? 'creme', camadas }];
+    return [{ id: typeof e.id === 'string' && e.id ? e.id : newId(), nome: typeof e.nome === 'string' && e.nome.trim() ? e.nome.slice(0, 60) : 'Meu estilo', fundo: cor(e.fundo) ?? 'creme', ...(e.textura === 'papel' ? { textura: 'papel' as const } : {}), camadas }];
   });
 }
 

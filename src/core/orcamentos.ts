@@ -201,11 +201,11 @@ export function dadosPix(cfg: ConfigOrcamento): { chave: string; nome: string; c
 }
 
 /** Pix copia e cola com valor. null = chave, nome ou cidade faltando/inválidos. */
-export function pixCopiaECola(cfg: ConfigOrcamento, valorCentavos: number, txid: string): string | null {
+export function pixCopiaECola(cfg: ConfigOrcamento, valorCentavos: number, txid: string, semValor = false): string | null {
   const chave = chavePix(cfg.pixTipo, cfg.pixChave);
   const nome = ascii(cfg.pixNome).slice(0, 25);
   const cidade = ascii(cfg.pixCidade).slice(0, 15);
-  if (!chave || !nome || !cidade || valorCentavos <= 0) return null;
+  if (!chave || !nome || !cidade || (valorCentavos <= 0 && !semValor)) return null;
   const f = (id: string, v: string) => id + String(v.length).padStart(2, '0') + v;
   const tx = txid.replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***';
   const corpo =
@@ -213,13 +213,18 @@ export function pixCopiaECola(cfg: ConfigOrcamento, valorCentavos: number, txid:
     f('26', f('00', 'br.gov.bcb.pix') + f('01', chave)) +
     f('52', '0000') +
     f('53', '986') +
-    f('54', (valorCentavos / 100).toFixed(2)) +
+    (valorCentavos > 0 ? f('54', (valorCentavos / 100).toFixed(2)) : '') +
     f('58', 'BR') +
     f('59', nome) +
     f('60', cidade) +
     f('62', f('05', tx)) +
     '6304';
   return corpo + crc16(corpo);
+}
+
+/** Pix da placa do balcão: sem valor, o cliente digita quanto vai pagar. */
+export function pixSemValor(cfg: ConfigOrcamento): string | null {
+  return pixCopiaECola(cfg, 0, '', true);
 }
 
 // ---------------------------------------------------------------- PDV e backup
