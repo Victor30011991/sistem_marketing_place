@@ -572,6 +572,8 @@ export interface ConfigOrcamento {
   /** nome de quem recebe, como aparece no banco */
   pixNome: string;
   pixCidade: string;
+  /** Pix copia e cola original do banco (sem valor): usado tal e qual nas placas e artes */
+  pixOriginal?: string;
   /** mostra o aviso para oferecer parcelamento acima deste valor, em centavos (0 = nunca) */
   parcelarAcima: number;
   /** frase final, ex.: Responda "QUERO" para confirmar */

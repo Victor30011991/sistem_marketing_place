@@ -1211,3 +1211,7 @@ input[type='color'] { width: 44px; min-width: 44px; height: 40px; padding: 2px; 
 .pa-campos .pa-chip { font-size: .8rem; }
 .pa-legenda-2 { font-size: 1rem; margin: 18px 0 6px; }
 .pa-subir-logo { margin: 6px 0; }
+.pix-banco { margin-bottom: 14px; }
+.pix-banco-linha { flex-wrap: wrap; }
+.pix-banco-linha input { flex: 1 1 220px; min-width: 0; }
+.pix-banco-foto { cursor: pointer; }

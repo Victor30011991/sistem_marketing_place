@@ -93,6 +93,57 @@ export const ESTILO_LOJA: EstiloArte = {
   ],
 };
 
+/** Placa só com o QR do Pix (balcão, caixa). */
+export const ESTILO_PIX: EstiloArte = {
+  id: 'loja-pix',
+  nome: 'Placa do Pix',
+  fundo: 'kraft',
+  textura: 'papel',
+  camadas: [
+    c('logo', 0.25, 0.035, 0.5, 0.2, { mascara: 'retangulo', semFundo: true }),
+    c('texto', 0.06, 0.255, 0.88, 0.075, { campo: 'livre', texto: 'Pague com Pix', familia: 'forte', tamanho: 0.11, cor: 'escuro', maiusculas: true }),
+    c('forma', 0.2, 0.345, 0.6, 0.0022, { cor: 'escuro', opacidade: 0.45 }),
+    c('qr', 0.15, 0.37, 0.7, 0.4, { qr: 'pix' }),
+    c('texto', 0.05, 0.785, 0.9, 0.085, { campo: 'livre', texto: '{pix_nome}\n{pix_chave}', familia: 'simples', tamanho: 0.04, cor: 'escuro' }),
+    c('texto', 0.06, 0.885, 0.88, 0.07, { campo: 'livre', texto: 'Aponte a câmera do celular e digite o valor', familia: 'simples', tamanho: 0.034, cor: 'escuro' }),
+  ],
+};
+
+/** Placa só com o QR do catálogo (mesa, vitrine, sacola). */
+export const ESTILO_CATALOGO: EstiloArte = {
+  id: 'loja-catalogo',
+  nome: 'Placa do catálogo',
+  fundo: 'kraft',
+  textura: 'papel',
+  camadas: [
+    c('logo', 0.25, 0.035, 0.5, 0.2, { mascara: 'retangulo', semFundo: true }),
+    c('texto', 0.06, 0.255, 0.88, 0.075, { campo: 'livre', texto: 'Faça seu pedido', familia: 'forte', tamanho: 0.11, cor: 'escuro', maiusculas: true }),
+    c('forma', 0.2, 0.345, 0.6, 0.0022, { cor: 'escuro', opacidade: 0.45 }),
+    c('qr', 0.15, 0.37, 0.7, 0.4, { qr: 'catalogo' }),
+    c('texto', 0.05, 0.785, 0.9, 0.05, { campo: 'livre', texto: '{catalogo}', familia: 'simples', tamanho: 0.04, cor: 'escuro' }),
+    c('texto', 0.06, 0.85, 0.88, 0.11, { campo: 'livre', texto: 'Aponte a câmera e veja todos os produtos da {loja}', familia: 'forte', tamanho: 0.06, cor: 'escuro', maiusculas: true }),
+  ],
+};
+
+/** Os dois QR lado a lado, sem horários. */
+export const ESTILO_QRS: EstiloArte = {
+  id: 'loja-qrs',
+  nome: 'Pix e catálogo',
+  fundo: 'kraft',
+  textura: 'papel',
+  camadas: [
+    c('logo', 0.25, 0.04, 0.5, 0.22, { mascara: 'retangulo', semFundo: true }),
+    c('texto', 0.04, 0.31, 0.44, 0.05, { campo: 'livre', texto: 'Chave Pix', familia: 'forte', tamanho: 0.075, cor: 'escuro', maiusculas: true }),
+    c('qr', 0.06, 0.37, 0.4, 0.23, { qr: 'pix' }),
+    c('texto', 0.02, 0.61, 0.48, 0.09, { campo: 'livre', texto: '{pix_nome}\n{pix_chave}', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
+    c('forma', 0.4985, 0.31, 0.003, 0.4, { cor: 'escuro', opacidade: 0.45 }),
+    c('texto', 0.52, 0.31, 0.44, 0.05, { campo: 'livre', texto: 'Catálogo', familia: 'forte', tamanho: 0.075, cor: 'escuro', maiusculas: true }),
+    c('qr', 0.54, 0.37, 0.4, 0.23, { qr: 'catalogo' }),
+    c('texto', 0.51, 0.61, 0.47, 0.07, { campo: 'livre', texto: '{catalogo}\nAponte a câmera e peça', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
+    c('texto', 0.06, 0.78, 0.88, 0.15, { campo: 'livre', texto: 'Confira o catálogo dos produtos {loja}!', familia: 'forte', tamanho: 0.09, cor: 'escuro', maiusculas: true }),
+  ],
+};
+
 export const ESTILOS_PRONTOS: EstiloArte[] = [
   {
     id: 'pote',
@@ -189,6 +240,9 @@ export const ESTILOS_PRONTOS: EstiloArte[] = [
     ],
   },
   ESTILO_LOJA,
+  ESTILO_QRS,
+  ESTILO_PIX,
+  ESTILO_CATALOGO,
 ];
 
 /** Slide do carrossel (um passo/item por slide) e o slide final. */

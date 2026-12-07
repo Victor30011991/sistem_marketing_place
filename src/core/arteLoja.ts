@@ -55,6 +55,8 @@ function chaveLegivel(cfg: ConfigOrcamento): string {
   const d = c.replace(/\D/g, '');
   if (cfg.pixTipo === 'cnpj' && d.length === 14) return `CNPJ ${d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')}`;
   if (cfg.pixTipo === 'cpf' && d.length === 11) return `CPF ${d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')}`;
+  // chave aleatória não diz nada para o cliente: a arte mostra só o nome (o QR leva a chave)
+  if (cfg.pixTipo === 'aleatoria') return '';
   if (cfg.pixTipo === 'celular') {
     const n = d.startsWith('55') && d.length >= 12 ? d.slice(2) : d;
     return n.length === 11 ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : c;
