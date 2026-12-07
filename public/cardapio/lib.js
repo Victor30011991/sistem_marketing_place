@@ -62,7 +62,7 @@
     return t;
   }
 
-  var ROTULO_ORIGEM = { instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp' };
+  var ROTULO_ORIGEM = { instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', panfleto: 'panfleto', placa: 'QR da loja' };
 
   function normalizarOrigem(o) {
     var k = String(o || '').toLowerCase();
