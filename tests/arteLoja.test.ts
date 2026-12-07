@@ -20,7 +20,7 @@ describe('arte da loja', () => {
   });
 
   it('preenche os campos e some com a linha vazia', () => {
-    const dados = { loja: 'Temperei', horarios: 'Seg: 8h', pixNome: 'Samara', pixChave: '', pix: null, catalogo: 'https://x/pedir', catalogoTexto: 'x/pedir', instagram: '@t', instagramUrl: '', whatsapp: '', whatsappUrl: '' };
+    const dados = { loja: 'Temperei', horarios: 'Seg: 8h', pixNome: 'Samara', pixChave: '', pix: null, catalogo: 'https://x/pedir', catalogoTexto: 'x/pedir', cartao: 'https://x/', cartaoTexto: 'x', instagram: '@t', instagramUrl: '', whatsapp: '', whatsappUrl: '' };
     expect(preencher('{pix_nome}\n{pix_chave}', dados)).toBe('Samara');
     expect(preencher('Confira o catálogo da {loja}!', dados)).toBe('Confira o catálogo da Temperei!');
     expect(preencher('Siga {instagram} · {whatsapp}', dados)).toBe('Siga @t ·');
@@ -40,5 +40,11 @@ describe('arte da loja', () => {
     expect(dd.pixChave).toBe('CNPJ 63.130.981/0001-01');
     expect(dd.catalogo).toBe('https://temperei.github.io/pedir');
     expect(dd.catalogoTexto).toBe('temperei.github.io/pedir');
+    expect(dd.cartao).toBe('https://temperei.github.io/');
+    expect(dd.cartaoTexto).toBe('temperei.github.io');
+    expect(textoQr('cartao', '', dd)).toBe('https://temperei.github.io/');
+    expect(textoQr(undefined, '', dd)).toBe('https://temperei.github.io/');
+    const sem = dadosArteLoja(l, cfg, 'https://a.github.io/s/');
+    expect(sem.cartao).toMatch(/cardapio\/#\/loja$/);
   });
 });

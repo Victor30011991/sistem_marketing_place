@@ -791,7 +791,7 @@ export default function PostaAi() {
                     <>
                       <Field label="O que o QR abre">
                         {(id) => (
-                          <select id={id} value={sel.qr ?? 'catalogo'} onChange={(e) => mudarCamada(sel.id, { qr: e.target.value as CamadaArte['qr'] })}>
+                          <select id={id} value={sel.qr ?? 'cartao'} onChange={(e) => mudarCamada(sel.id, { qr: e.target.value as CamadaArte['qr'] })}>
                             {FONTES_QR.map((f) => (
                               <option key={f.id} value={f.id}>
                                 {f.rotulo}
@@ -806,7 +806,7 @@ export default function PostaAi() {
                         </Field>
                       )}
                       <p className="muted small">
-                        {sel.qr === 'pix' ? (dados.pix ? 'Pix sem valor: o cliente digita quanto vai pagar.' : 'Cadastre a chave Pix em Orçamento → Pix para o QR aparecer.') : sel.qr === 'catalogo' ? `Abre ${dados.catalogoTexto}` : ''}
+                        {sel.qr === 'pix' ? (dados.pix ? 'Pix sem valor: o cliente digita quanto vai pagar.' : 'Cadastre a chave Pix em Orçamento → Pix para o QR aparecer.') : sel.qr === 'catalogo' ? `Abre ${dados.catalogoTexto}` : (sel.qr ?? 'cartao') === 'cartao' ? `Abre ${dados.cartaoTexto}: o cartão de visitas, com catálogo, Instagram e WhatsApp.` : ''}
                       </p>
                     </>
                   )}

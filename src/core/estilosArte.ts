@@ -87,8 +87,8 @@ export const ESTILO_LOJA: EstiloArte = {
     c('texto', 0.03, 0.71, 0.46, 0.085, { campo: 'livre', texto: '{pix_nome}\n{pix_chave}', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
     c('forma', 0.4985, 0.455, 0.003, 0.34, { cor: 'escuro', opacidade: 0.45 }),
     c('texto', 0.52, 0.455, 0.44, 0.045, { campo: 'livre', texto: 'Catálogo', familia: 'forte', tamanho: 0.07, cor: 'escuro', maiusculas: true }),
-    c('qr', 0.56, 0.505, 0.36, 0.2, { qr: 'catalogo' }),
-    c('texto', 0.51, 0.71, 0.46, 0.06, { campo: 'livre', texto: '{catalogo}\nAponte a câmera e peça', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
+    c('qr', 0.56, 0.505, 0.36, 0.2, { qr: 'cartao' }),
+    c('texto', 0.51, 0.71, 0.46, 0.06, { campo: 'livre', texto: '{cartao}\nAponte a câmera e peça', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
     c('texto', 0.06, 0.84, 0.88, 0.12, { campo: 'livre', texto: 'Confira o catálogo dos produtos {loja}!', familia: 'forte', tamanho: 0.085, cor: 'escuro', maiusculas: true }),
   ],
 };
@@ -119,8 +119,8 @@ export const ESTILO_CATALOGO: EstiloArte = {
     c('logo', 0.25, 0.035, 0.5, 0.2, { mascara: 'retangulo', semFundo: true }),
     c('texto', 0.06, 0.255, 0.88, 0.075, { campo: 'livre', texto: 'Faça seu pedido', familia: 'forte', tamanho: 0.11, cor: 'escuro', maiusculas: true }),
     c('forma', 0.2, 0.345, 0.6, 0.0022, { cor: 'escuro', opacidade: 0.45 }),
-    c('qr', 0.15, 0.37, 0.7, 0.4, { qr: 'catalogo' }),
-    c('texto', 0.05, 0.785, 0.9, 0.05, { campo: 'livre', texto: '{catalogo}', familia: 'simples', tamanho: 0.04, cor: 'escuro' }),
+    c('qr', 0.15, 0.37, 0.7, 0.4, { qr: 'cartao' }),
+    c('texto', 0.05, 0.785, 0.9, 0.05, { campo: 'livre', texto: '{cartao}', familia: 'simples', tamanho: 0.04, cor: 'escuro' }),
     c('texto', 0.06, 0.85, 0.88, 0.11, { campo: 'livre', texto: 'Aponte a câmera e veja todos os produtos da {loja}', familia: 'forte', tamanho: 0.06, cor: 'escuro', maiusculas: true }),
   ],
 };
@@ -138,8 +138,8 @@ export const ESTILO_QRS: EstiloArte = {
     c('texto', 0.02, 0.61, 0.48, 0.09, { campo: 'livre', texto: '{pix_nome}\n{pix_chave}', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
     c('forma', 0.4985, 0.31, 0.003, 0.4, { cor: 'escuro', opacidade: 0.45 }),
     c('texto', 0.52, 0.31, 0.44, 0.05, { campo: 'livre', texto: 'Catálogo', familia: 'forte', tamanho: 0.075, cor: 'escuro', maiusculas: true }),
-    c('qr', 0.54, 0.37, 0.4, 0.23, { qr: 'catalogo' }),
-    c('texto', 0.51, 0.61, 0.47, 0.07, { campo: 'livre', texto: '{catalogo}\nAponte a câmera e peça', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
+    c('qr', 0.54, 0.37, 0.4, 0.23, { qr: 'cartao' }),
+    c('texto', 0.51, 0.61, 0.47, 0.07, { campo: 'livre', texto: '{cartao}\nAponte a câmera e peça', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
     c('texto', 0.06, 0.78, 0.88, 0.15, { campo: 'livre', texto: 'Confira o catálogo dos produtos {loja}!', familia: 'forte', tamanho: 0.09, cor: 'escuro', maiusculas: true }),
   ],
 };
@@ -278,7 +278,7 @@ export function novaCamada(tipo: CamadaArte['tipo'], extra: Partial<CamadaArte> 
     foto: { x: 0.1, y: 0.1, w: 0.8, h: 0.6, mascara: 'retangulo' },
     logo: { x: 0.42, y: 0.04, w: 0.16, h: 0.12 },
     lista: { x: 0.05, y: 0.2, w: 0.9, h: 0.6, familia: 'simples', tamanho: 0.04, cor: 'branco', faixa: 'escuro' },
-    qr: { x: 0.3, y: 0.55, w: 0.4, h: 0.25, qr: 'catalogo' },
+    qr: { x: 0.3, y: 0.55, w: 0.4, h: 0.25, qr: 'cartao' },
     selo: { x: 0.64, y: 0.6, w: 0.3, h: 0.24, campo: 'preco', familia: 'forte', tamanho: 0.05, cor: 'destaque', formaSelo: 'estrela', girar: -8 },
   };
   return { id: newId(), tipo, x: 0, y: 0, w: 0.5, h: 0.2, ...base[tipo], ...extra } as CamadaArte;
@@ -291,7 +291,7 @@ const fr = (v: unknown, d: number, min = 0, max = 1) => (typeof v === 'number' &
 const CORES: CorArte[] = ['primaria', 'destaque', 'creme', 'escuro', 'branco', 'kraft'];
 const cor = (v: unknown): CorArte | undefined => (CORES.includes(v as CorArte) ? (v as CorArte) : undefined);
 const TIPOS: CamadaArte['tipo'][] = ['foto', 'texto', 'forma', 'logo', 'enfeite', 'lista', 'selo', 'qr'];
-const FONTES_QR = ['pix', 'catalogo', 'instagram', 'whatsapp', 'link'] as const;
+const FONTES_QR = ['pix', 'cartao', 'catalogo', 'instagram', 'whatsapp', 'link'] as const;
 const MASCARAS = ['retangulo', 'pote', 'circulo', 'arco', 'arredondado'] as const;
 const CAMPOS = ['titulo', 'subtitulo', 'chamada', 'preco', 'livre'] as const;
 
