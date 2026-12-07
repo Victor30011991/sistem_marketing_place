@@ -93,13 +93,23 @@
     return String(c || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
   }
 
-  /** Confere o cupom (mesma conta do sistema). cupons: [{ c, t: 'p'|'v', v, m, a? }] */
+  /** Resumo do código (FNV-1a 32 bits, base 36), igual ao sistema: os cupons de panfleto vêm só assim. */
+  function resumoCodigo(c) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < c.length; i++) { h ^= c.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(36);
+  }
+
+  /** Confere o cupom (mesma conta do sistema). cupons: [{ c, h?, t: 'p'|'v', v, m, a? }] */
   function avaliarCupom(cupons, codigo, sub, hoje) {
     var cod = limparCodigo(codigo);
     if (!cod) return { ok: false, erro: 'Digite o cupom.' };
-    var c = null;
-    for (var i = 0; i < (cupons || []).length; i++) if (cupons[i].c === cod) { c = cupons[i]; break; }
-    if (!c) return { ok: false, erro: 'Esse cupom não existe. Confira as letras.' };
+    var c = null, r = resumoCodigo(cod);
+    for (var i = 0; i < (cupons || []).length; i++) {
+      var x = cupons[i];
+      if (x.h ? x.h.indexOf(r) >= 0 : x.c === cod) { c = x; break; }
+    }
+    if (!c) return { ok: false, erro: 'Esse cupom não existe ou já foi usado. Confira as letras.' };
     if (c.a && c.a < hoje) return { ok: false, erro: 'Esse cupom já venceu.' };
     if (c.m > 0 && sub < c.m) return { ok: false, erro: 'Esse cupom vale para pedidos a partir de ' + brl(c.m) + '.' };
     var desc = Math.min(sub, c.t === 'p' ? Math.round(sub * c.v / 100) : c.v);
@@ -253,6 +263,7 @@
     resumoEntrega: resumoEntrega,
     avaliarCupom: avaliarCupom,
     limparCodigo: limparCodigo,
+    resumoCodigo: resumoCodigo,
     pixCopiaECola: pixCopiaECola,
     statusHorario: statusHorario,
     fmtHora: fmtHora,

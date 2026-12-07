@@ -639,32 +639,38 @@ export async function videoDasFotos(estilo: EstiloArte, k: ConteudoArte, op: Opc
   return { blob: new Blob(partes, { type: tipo.mime.split(';')[0] }), ext: tipo.ext };
 }
 
-/** Folha A4 deitada com 8 panfletos (4 × 2) e marcas de corte, em PDF. */
-export async function folhaPanfletos(arte: Blob): Promise<Blob> {
-  const img = await createImageBitmap(arte);
+/** Folhas A4 deitadas com 8 panfletos cada (4 × 2) e marcas de corte, num PDF.
+ *  Uma arte só: 8 cópias. Várias (um cupom por panfleto): 8 por folha, na ordem. */
+export async function folhaPanfletos(artes: Blob[]): Promise<Blob> {
   const W = 3508, H = 2480, cw = 877, ch = 1240;
+  const lista = artes.length === 1 ? Array(8).fill(artes[0]) as Blob[] : artes;
+  const { jsPDF } = await import('jspdf');
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
   const ctx = cv.getContext('2d')!;
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) ctx.drawImage(img, i * cw, j * ch, cw, ch);
-  // marcas de corte nas bordas (fora da arte não há margem: ficam por cima, curtas)
-  ctx.strokeStyle = 'rgba(0,0,0,.55)';
-  ctx.lineWidth = 3;
-  const t = 36;
-  ctx.beginPath();
-  for (let i = 1; i < 4; i++) {
-    ctx.moveTo(i * cw, 0); ctx.lineTo(i * cw, t);
-    ctx.moveTo(i * cw, H - t); ctx.lineTo(i * cw, H);
+  for (let f = 0; f * 8 < lista.length; f++) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, W, H);
+    for (let k = 0; k < 8 && f * 8 + k < lista.length; k++) {
+      const img = await createImageBitmap(lista[f * 8 + k]);
+      ctx.drawImage(img, (k % 4) * cw, Math.floor(k / 4) * ch, cw, ch);
+      img.close();
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,.55)';
+    ctx.lineWidth = 3;
+    const t = 36;
+    ctx.beginPath();
+    for (let i = 1; i < 4; i++) {
+      ctx.moveTo(i * cw, 0); ctx.lineTo(i * cw, t);
+      ctx.moveTo(i * cw, H - t); ctx.lineTo(i * cw, H);
+    }
+    ctx.moveTo(0, ch); ctx.lineTo(t, ch);
+    ctx.moveTo(W - t, ch); ctx.lineTo(W, ch);
+    ctx.stroke();
+    if (f > 0) pdf.addPage('a4', 'landscape');
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 297, 210);
   }
-  ctx.moveTo(0, ch); ctx.lineTo(t, ch);
-  ctx.moveTo(W - t, ch); ctx.lineTo(W, ch);
-  ctx.stroke();
-  const jpg = cv.toDataURL('image/jpeg', 0.9);
-  const { jsPDF } = await import('jspdf');
-  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  pdf.addImage(jpg, 'JPEG', 0, 0, 297, 210);
   return pdf.output('blob');
 }

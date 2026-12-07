@@ -109,3 +109,10 @@
 .mixes-campos .field-label { font-weight: 600; font-size: 0.88rem; }
 .mixes-leva { margin: 4px 0 0; font-size: 0.92rem; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .mixes-campos { grid-template-columns: 1fr; } }
+
+.cupom-lote { display: grid; gap: 8px; padding: 10px 12px; margin: 4px 0 10px; border: 1px dashed var(--line, #ccc); border-radius: 10px; }
+.cupom-lote p { margin: 0; font-size: .9rem; }
+.cupom-lote summary { cursor: pointer; font-size: .9rem; }
+.cupom-codigos { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: .85rem; }
+.cupom-codigos li { padding: 2px 8px; border-radius: 6px; background: var(--surface-2, #f3f1ec); }
+.cupom-codigos li.usado { text-decoration: line-through; opacity: .55; }

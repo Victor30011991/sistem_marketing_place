@@ -3,7 +3,8 @@ import { useApp } from '../state/store';
 import { useFeedback } from '../ui/feedback';
 import { Button, Field, MoneyInput } from '../ui/ui';
 import { Icon } from '../ui/icons';
-import { CUPONS_MAX, cupomValendo, cuponsDe, hojeISO, limparCodigo, novoCupom, textoCupom } from '../core/cupons';
+import { Link } from 'react-router-dom';
+import { CUPONS_MAX, LOTE_MAX, cupomValendo, cuponsDe, gerarCodigos, hojeISO, limparCodigo, livresDoLote, novoCupom, novoLote, textoCupom } from '../core/cupons';
 import { vitrineDe } from '../core/vitrine';
 import type { CupomCardapio } from '../types';
 
@@ -21,7 +22,17 @@ export default function CuponsCardapio() {
   const hoje = hojeISO();
   const salvar = (n: CupomCardapio[]) => act.loja({ vitrine: { ...v, cupons: n } });
   const mudar = (id: string, patch: Partial<CupomCardapio>) => salvar(cupons.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-  const repetido = (c: CupomCardapio) => !!c.codigo && cupons.some((x) => x.id !== c.id && x.codigo === c.codigo);
+  const repetido = (c: CupomCardapio) => !c.lote && !!c.codigo && cupons.some((x) => x.id !== c.id && !x.lote && x.codigo === c.codigo);
+  function maisCodigos(c: CupomCardapio, n: number) {
+    if (!c.lote) return;
+    mudar(c.id, { lote: { ...c.lote, codigos: [...c.lote.codigos, ...gerarCodigos(c.codigo, n, c.lote.codigos)] } });
+  }
+  function novoDoPanfleto() {
+    if (cupons.length >= CUPONS_MAX) return;
+    const usadas = new Set(cupons.map((c) => c.codigo));
+    const pre = ['VIZ', 'VIZB', 'VIZC', 'VIZD', 'PANF'].find((x) => !usadas.has(x)) ?? 'PANF';
+    salvar([...cupons, novoLote(pre, 40)]);
+  }
 
   async function excluir(c: CupomCardapio) {
     if (await confirm({ titulo: `Excluir o cupom ${c.codigo || 'sem código'}?`, mensagem: <p>Quem tentar usar esse código no catálogo vai ver que ele não existe.</p>, confirmar: 'Excluir cupom', perigo: true }))
@@ -41,9 +52,14 @@ export default function CuponsCardapio() {
           <h2 id="cupons-titulo">Cupons de desconto</h2>
           <p className="muted small">O cliente digita o código na tela do pedido. O desconto vale só nos produtos, não na entrega, e já vem aplicado quando o pedido cai no PDV.</p>
         </div>
-        <Button icon="plus" variant="secondary" onClick={() => adicionar()} disabled={cupons.length >= CUPONS_MAX}>
-          Novo cupom
-        </Button>
+        <div className="row-gap wrap">
+          <Button icon="plus" variant="secondary" onClick={() => adicionar()} disabled={cupons.length >= CUPONS_MAX}>
+            Novo cupom
+          </Button>
+          <Button icon="plus" variant="secondary" onClick={novoDoPanfleto} disabled={cupons.length >= CUPONS_MAX}>
+            Cupons para panfleto
+          </Button>
+        </div>
       </div>
 
       {!cupons.length && (
@@ -62,7 +78,8 @@ export default function CuponsCardapio() {
       <ul className="cupons-lista">
         {cupons.map((c) => {
           const vale = cupomValendo(c, hoje);
-          const situacao = !c.codigo ? 'Falta o código' : repetido(c) ? 'Código repetido' : !c.ativo ? 'Pausado' : c.ate && c.ate < hoje ? 'Venceu' : c.valor <= 0 ? 'Falta o valor' : 'Valendo';
+          const livres = c.lote ? livresDoLote(c).length : 0;
+          const situacao = c.lote && !livres ? 'Todos usados' : !c.codigo ? 'Falta o código' : repetido(c) ? 'Código repetido' : !c.ativo ? 'Pausado' : c.ate && c.ate < hoje ? 'Venceu' : c.valor <= 0 ? 'Falta o valor' : 'Valendo';
           return (
             <li key={c.id} className={`cupom-item ${vale && !repetido(c) ? 'on' : ''}`}>
               <div className="cupom-topo">
@@ -72,10 +89,45 @@ export default function CuponsCardapio() {
                   <Icon name="trash" />
                 </button>
               </div>
+              {c.lote && (
+                <div className="cupom-lote">
+                  <p>
+                    <strong>Panfleto: um código por folhinha, cada um vale uma vez.</strong> {c.lote.codigos.length} códigos · {c.lote.usados.length} usados · {livres} livres. Quando um pedido chega com o código, ele sai do catálogo sozinho.
+                  </p>
+                  <div className="row-gap wrap">
+                    <Button variant="ghost" icon="plus" disabled={c.lote.codigos.length >= LOTE_MAX} onClick={() => maisCodigos(c, 8)}>
+                      Mais 8 (1 folha)
+                    </Button>
+                    <Button variant="ghost" icon="plus" disabled={c.lote.codigos.length >= LOTE_MAX} onClick={() => maisCodigos(c, 40)}>
+                      Mais 40 (5 folhas)
+                    </Button>
+                    <Link className="btn btn-secondary" to="/posta-ai">
+                      Imprimir os panfletos
+                    </Link>
+                  </div>
+                  <details>
+                    <summary>Ver os códigos</summary>
+                    <ul className="cupom-codigos mono">
+                      {c.lote.codigos.map((x) => (
+                        <li key={x} className={c.lote!.usados.includes(x) ? 'usado' : ''}>
+                          {x}
+                          {c.lote!.usados.includes(x) && <span className="sr-only"> (usado)</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </div>
+              )}
               <div className="cupom-campos">
-                <Field label="Código" hint="Letras e números, sem espaço.">
-                  {(id) => <input id={id} className="mono" value={c.codigo} maxLength={20} aria-invalid={repetido(c) || undefined} onChange={(e) => mudar(c.id, { codigo: limparCodigo(e.target.value) })} />}
-                </Field>
+                {c.lote ? (
+                  <Field label="Começo dos códigos" hint="Fixo depois de impresso.">
+                    {(id) => <input id={id} className="mono" value={c.codigo} readOnly />}
+                  </Field>
+                ) : (
+                  <Field label="Código" hint="Letras e números, sem espaço.">
+                    {(id) => <input id={id} className="mono" value={c.codigo} maxLength={20} aria-invalid={repetido(c) || undefined} onChange={(e) => mudar(c.id, { codigo: limparCodigo(e.target.value) })} />}
+                  </Field>
+                )}
                 <Field label="Desconto">
                   {(id) => (
                     <div className="row-gap cupom-valor">

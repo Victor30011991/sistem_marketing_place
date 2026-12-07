@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useApp } from '../state/store';
 import { ligarCliente, pedidoParaPdv } from '../core/clientes';
 import type { Pedido, SituacaoPedido } from '../types';
+import { cuponsDe, marcarUsados } from '../core/cupons';
+import { vitrineDe } from '../core/vitrine';
 import { useNuvem } from './NuvemProvider';
 
 interface Ctx {
@@ -68,6 +70,15 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
       () => setPedidos([]),
     );
   }, [ativo, servico]);
+
+  // cupom de panfleto vale uma vez: o que apareceu num pedido sai do catálogo
+  useEffect(() => {
+    const usados = pedidos.filter((p) => p.cupom && p.situacao !== 'cancelado').map((p) => p.cupom!);
+    if (!usados.length) return;
+    const v = vitrineDe(state.loja);
+    const n = marcarUsados(cuponsDe(v.cupons), usados);
+    if (n) act.loja({ vitrine: { ...v, cupons: n } });
+  }, [pedidos, state.loja, act]);
 
   const novos = pedidos.filter((p) => p.situacao === 'novo').length;
   useEffect(() => {
