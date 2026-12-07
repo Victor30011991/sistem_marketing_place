@@ -5,6 +5,7 @@
 import type { ConfigOrcamento, HorarioDia, StoreInfo } from '../types';
 import { DIAS, linkCardapio, vitrineDe } from './vitrine';
 import { contatosLoja, pixSemValor } from './orcamentos';
+import { cuponsDe, descontoCurto, livresDoLote, loteDoPanfleto, paraImprimir } from './cupons';
 
 export interface DadosArte {
   loja: string;
@@ -26,6 +27,10 @@ export interface DadosArte {
   cartaoPanfleto: string;
   endereco: string;
   telefone: string;
+  /** cupom de panfleto desta arte (na prévia, o primeiro livre do lote) */
+  cupom: string;
+  /** "10%" */
+  cupomDesconto: string;
   instagram: string;
   instagramUrl: string;
   whatsapp: string;
@@ -72,7 +77,23 @@ function chaveLegivel(cfg: ConfigOrcamento): string {
   return c;
 }
 
+function cupomDaArte(loja: StoreInfo): { cupom: string; cupomDesconto: string } {
+  const l = loteDoPanfleto(cuponsDe(vitrineDe(loja).cupons));
+  return l ? { cupom: paraImprimir(l)[0] ?? livresDoLote(l)[0], cupomDesconto: descontoCurto(l) } : { cupom: '', cupomDesconto: '' };
+}
+
+/** A mesma arte com o cupom de um panfleto: o código aparece escrito e vai dentro do QR. */
+export function comCupom(d: DadosArte, codigo: string): DadosArte {
+  const base = d.cartaoPanfleto.replace(/&c=[A-Z0-9]*/, '');
+  return { ...d, cupom: codigo, cartaoPanfleto: base.replace('?o=panfleto', `?o=panfleto&c=${codigo}`) };
+}
+
 export function dadosArteLoja(loja: StoreInfo, cfg: ConfigOrcamento | null, baseSistema: string): DadosArte {
+  const d = dadosSemCupom(loja, cfg, baseSistema);
+  return d.cupom ? comCupom(d, d.cupom) : d;
+}
+
+function dadosSemCupom(loja: StoreInfo, cfg: ConfigOrcamento | null, baseSistema: string): DadosArte {
   const v = vitrineDe(loja);
   const dominio = (v.linkCurto ?? '').trim();
   const catalogo = dominio ? `https://${dominio}/pedir` : linkCardapio(baseSistema);
@@ -91,6 +112,7 @@ export function dadosArteLoja(loja: StoreInfo, cfg: ConfigOrcamento | null, base
     cartaoPanfleto: `${linkCardapio(baseSistema)}?o=panfleto#/loja`,
     endereco: (loja.endereco ?? '').trim(),
     telefone: whats || (loja.telefone ?? '').trim(),
+    ...cupomDaArte(loja),
     cartaoTexto: cartao.replace(/^https?:\/\//, '').replace(/\/$/, '').replace(/#\/loja$/, ''),
     instagram: insta,
     instagramUrl: insta ? `https://instagram.com/${insta.slice(1)}` : '',
@@ -109,6 +131,8 @@ export const CAMPOS_LOJA: { chave: string; rotulo: string }[] = [
   { chave: '{instagram}', rotulo: 'Instagram' },
   { chave: '{endereco}', rotulo: 'Endereço' },
   { chave: '{telefone}', rotulo: 'Telefone' },
+  { chave: '{cupom}', rotulo: 'Cupom do panfleto' },
+  { chave: '{cupom_desconto}', rotulo: 'Desconto do cupom' },
   { chave: '{whatsapp}', rotulo: 'WhatsApp' },
 ];
 
@@ -124,6 +148,8 @@ export function preencher(texto: string, d: DadosArte | undefined): string {
     cartao: d.cartaoTexto,
     endereco: d.endereco,
     telefone: d.telefone,
+    cupom: d.cupom,
+    cupom_desconto: d.cupomDesconto,
     instagram: d.instagram,
     whatsapp: d.whatsapp,
   };

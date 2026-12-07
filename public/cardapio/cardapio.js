@@ -6,6 +6,8 @@
   var params = new URLSearchParams(location.search);
   var PREVIEW = params.get('preview') === '1';
   var ORIGEM = L.normalizarOrigem(params.get('o'));
+  // QR do panfleto traz o cupom daquele panfleto (?c=VIZ7K3P): já fica guardado para o pedido
+  var CUPOM_URL = L.limparCodigo(params.get('c'));
   var DESTAQUES = { 'Ofertas': 1, 'Mais vendidos': 1, 'Chegou agora': 1 };
 
   var dados = null;
@@ -1489,6 +1491,7 @@
     aplicarCores(j.loja.cores);
     aplicarLetra(j.loja.letra);
     recuperar();
+    if (CUPOM_URL && form.cupom !== CUPOM_URL) { form.cupom = CUPOM_URL; ui.cupomTxt = ''; guardar(); }
     dadosEstruturados();
     desenhar();
   }

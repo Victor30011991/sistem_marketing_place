@@ -237,6 +237,17 @@ export interface CupomCardapio {
   ativo: boolean;
   /** para que serve (só no sistema), ex.: primeira compra */
   nota?: string;
+  /** cupons de panfleto: um código diferente por panfleto, cada um vale uma vez só.
+   *  Com isto, `codigo` é só o começo de todos (ex.: VIZ) e não vale sozinho. */
+  lote?: LoteCupom;
+}
+
+export interface LoteCupom {
+  codigos: string[];
+  /** já usados em pedidos (somem do catálogo) */
+  usados: string[];
+  /** já saíram numa folha impressa (não imprime o mesmo duas vezes) */
+  impressos?: string[];
 }
 
 export type TipoKit = 'combo' | 'kit' | 'oferta' | 'novidade';

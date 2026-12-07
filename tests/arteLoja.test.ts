@@ -20,7 +20,7 @@ describe('arte da loja', () => {
   });
 
   it('preenche os campos e some com a linha vazia', () => {
-    const dados = { loja: 'Temperei', horarios: 'Seg: 8h', pixNome: 'Samara', pixChave: '', pix: null, catalogo: 'https://x/pedir', catalogoTexto: 'x/pedir', cartao: 'https://x/', cartaoTexto: 'x', cartaoPanfleto: 'https://x/?o=panfleto#/loja', endereco: 'Rua A, 1', telefone: '(86) 9999', instagram: '@t', instagramUrl: '', whatsapp: '', whatsappUrl: '' };
+    const dados = { loja: 'Temperei', horarios: 'Seg: 8h', pixNome: 'Samara', pixChave: '', pix: null, catalogo: 'https://x/pedir', catalogoTexto: 'x/pedir', cartao: 'https://x/', cartaoTexto: 'x', cartaoPanfleto: 'https://x/?o=panfleto#/loja', endereco: 'Rua A, 1', telefone: '(86) 9999', cupom: '', cupomDesconto: '', instagram: '@t', instagramUrl: '', whatsapp: '', whatsappUrl: '' };
     expect(preencher('{pix_nome}\n{pix_chave}', dados)).toBe('Samara');
     expect(preencher('Confira o catálogo da {loja}!', dados)).toBe('Confira o catálogo da Temperei!');
     expect(preencher('Siga {instagram} · {whatsapp}', dados)).toBe('Siga @t ·');

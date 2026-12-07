@@ -5,7 +5,8 @@ import { Button, Empty, Notice, PageHeader } from '../ui/ui';
 import { Icon } from '../ui/icons';
 import { formatBRL } from '../core/money';
 import { SITUACOES_PEDIDO } from '../core/clientes';
-import { normalizarWhatsapp } from '../core/vitrine';
+import { normalizarWhatsapp, vitrineDe } from '../core/vitrine';
+import { cuponsDe, loteDoCodigo } from '../core/cupons';
 import { usePedidos } from '../nuvem/PedidosProvider';
 import { useNuvem } from '../nuvem/NuvemProvider';
 import { useApp } from '../state/store';
@@ -28,6 +29,10 @@ export default function Pedidos() {
   const nav = useNavigate();
   const [aba, setAba] = useState<SituacaoPedido>('novo');
   const lista = pedidos.filter((p) => p.situacao === aba);
+  // cupom de panfleto usado em mais de um pedido: o mais novo leva o aviso
+  const lotes = cuponsDe(vitrineDe(state.loja).cupons);
+  const repetido = (p: Pedido) =>
+    !!p.cupom && !!loteDoCodigo(lotes, p.cupom) && pedidos.some((x) => x.id !== p.id && x.cupom === p.cupom && x.situacao !== 'cancelado' && x.criado < p.criado);
   const conta = (s: SituacaoPedido) => pedidos.filter((p) => p.situacao === s).length;
 
   async function levar(p: Pedido) {
@@ -102,6 +107,11 @@ export default function Pedidos() {
                     ))}
                   </ul>
                   {p.obs && <p className="ped-obs">“{p.obs}”</p>}
+                  {repetido(p) && (
+                    <Notice tone="warn">
+                      O cupom <strong>{p.cupom}</strong> deste panfleto já foi usado em outro pedido. Confira antes de dar o desconto.
+                    </Notice>
+                  )}
                   <div className="row-gap wrap">
                     {p.situacao === 'novo' && (
                       <Button icon="check" onClick={() => mudar(p.id, 'separando')}>

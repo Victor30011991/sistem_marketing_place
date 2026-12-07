@@ -7,7 +7,9 @@ import { logoSrc } from '../ui/logo';
 import { fotoProduto } from '../ui/foto';
 import { newId } from '../core/normalize';
 import { cfgOrcamento, contatosLoja } from '../core/orcamentos';
-import { CAMPOS_LOJA, FONTES_QR, dadosArteLoja } from '../core/arteLoja';
+import { CAMPOS_LOJA, FONTES_QR, comCupom, dadosArteLoja } from '../core/arteLoja';
+import { cuponsDe, livresDoLote, loteDoPanfleto, paraImprimir } from '../core/cupons';
+import { vitrineDe } from '../core/vitrine';
 import { ANGULOS, TEMAS, entender, sugerirLegendas, type Sugestao, type Tema } from '../core/legendas';
 import { FORMATOS_IDEIA, TIPOS_IDEIA, frasesArriscadas, gerarIdeias, ideiaLivre, legendaCompleta, type Ideia } from '../core/postaai';
 import { CORES_ARTE, ENFEITES, ESTILOS_PRONTOS, FAMILIAS_ARTE, FORMATOS_ARTE, VARIACOES, corArte, novaCamada, type FormatoArte } from '../core/estilosArte';
@@ -353,10 +355,28 @@ export default function PostaAi() {
       const b = await arteEmImagem(estilo, conteudo, opcoes);
       await entregar([new File([b], nomeArq(formato, 'jpg'), { type: 'image/jpeg' })], acao);
     });
+  // cupons de panfleto: cada folhinha sai com um código diferente (e o QR já leva o código)
+  const usaCupom = estilo.camadas.some((c) => c.tipo === 'texto' && /\{cupom\}/.test(c.texto ?? ''));
+  const lote = usaCupom ? loteDoPanfleto(cuponsDe(vitrineDe(loja).cupons)) : null;
+  const pendentes = lote ? paraImprimir(lote) : [];
   const folha = () =>
     rodar('folha', async () => {
-      const b = await folhaPanfletos(await arteEmImagem(estilo, conteudo, opcoes));
-      await entregar([new File([b], nomeArq('8-por-folha-A4', 'pdf'), { type: 'application/pdf' })], 'baixar');
+      let codigos = pendentes;
+      if (lote && !codigos.length) {
+        const livres = livresDoLote(lote);
+        if (!(await confirm({ titulo: 'Todos os cupons já foram impressos', mensagem: <p>Imprimir de novo os {livres.length} códigos que ainda não foram usados? Para panfletos novos, gere mais códigos em Kits e ofertas → Cupons.</p>, confirmar: 'Imprimir de novo' }))) return;
+        codigos = livres;
+      }
+      const artes = codigos.length
+        ? await Promise.all(codigos.map((k) => arteEmImagem(estilo, conteudo, { ...opcoes, dados: comCupom(dados, k) })))
+        : [await arteEmImagem(estilo, conteudo, opcoes)];
+      const b = await folhaPanfletos(artes);
+      await entregar([new File([b], nomeArq(codigos.length ? `${codigos.length}-panfletos` : '8-por-folha-A4', 'pdf'), { type: 'application/pdf' })], 'baixar');
+      if (lote && codigos.length) {
+        const v = vitrineDe(loja);
+        const cs = cuponsDe(v.cupons).map((c) => (c.id === lote.id && c.lote ? { ...c, lote: { ...c.lote, impressos: [...new Set([...(c.lote.impressos ?? []), ...codigos])] } } : c));
+        act.loja({ vitrine: { ...v, cupons: cs } });
+      }
     });
   const carrossel = () =>
     rodar('carrossel', async () => {
@@ -1061,7 +1081,7 @@ export default function PostaAi() {
             </Button>
             {formato === 'panfleto' && (
               <Button variant="secondary" icon="download" disabled={!!ocupado} onClick={() => void folha()}>
-                {ocupado === 'folha' ? 'Gerando…' : 'Folha para imprimir (8 por A4)'}
+                {ocupado === 'folha' ? 'Gerando…' : lote ? (pendentes.length ? `Imprimir ${pendentes.length} panfletos com cupom (${Math.ceil(pendentes.length / 8)} folhas A4)` : 'Imprimir de novo os cupons livres') : 'Folha para imprimir (8 por A4)'}
               </Button>
             )}
             {conteudo.itens.length > 0 && (
