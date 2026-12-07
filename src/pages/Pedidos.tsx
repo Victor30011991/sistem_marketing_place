@@ -74,7 +74,7 @@ export default function Pedidos() {
                       <h2>{p.nome || 'Sem nome'}</h2>
                       <small className="muted">
                         {quando(p.criado)}
-                        {p.origem ? ` · veio do ${p.origem}` : ''}
+                        {p.origem ? ` · veio do ${({ instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', panfleto: 'panfleto', placa: 'QR da loja' } as Record<string, string>)[p.origem] ?? p.origem}` : ''}
                       </small>
                     </div>
                     <strong className="ped-total">{formatBRL(p.total)}</strong>

@@ -36,6 +36,7 @@ export function cfgOrcamento(raw: unknown): ConfigOrcamento {
     pixChave: s('pixChave'),
     pixNome: s('pixNome'),
     pixCidade: s('pixCidade'),
+    ...(typeof o.pixOriginal === 'string' && lerPixBanco(o.pixOriginal).ok ? { pixOriginal: o.pixOriginal.trim() } : {}),
     parcelarAcima: Math.round(n('parcelarAcima', 0, 1e9)),
     mensagem: s('mensagem'),
     cupom: o.cupom === 58 ? 58 : 80,
@@ -222,9 +223,56 @@ export function pixCopiaECola(cfg: ConfigOrcamento, valorCentavos: number, txid:
   return corpo + crc16(corpo);
 }
 
-/** Pix da placa do balcão: sem valor, o cliente digita quanto vai pagar. */
+/** Pix da placa do balcão: sem valor, o cliente digita quanto vai pagar.
+ *  Se a loja colou o código do banco e a chave é a mesma, usa o do banco tal e qual. */
 export function pixSemValor(cfg: ConfigOrcamento): string | null {
+  const orig = cfg.pixOriginal?.trim();
+  if (orig) {
+    const l = lerPixBanco(orig);
+    if (l.ok && !l.temValor && l.chave === chavePix(cfg.pixTipo, cfg.pixChave)) return orig;
+  }
   return pixCopiaECola(cfg, 0, '', true);
+}
+
+function campos(s: string): Map<string, string> | null {
+  const m = new Map<string, string>();
+  let i = 0;
+  while (i < s.length) {
+    const id = s.slice(i, i + 2);
+    const n = Number(s.slice(i + 2, i + 4));
+    if (!/^\d{2}$/.test(id) || !Number.isInteger(n) || i + 4 + n > s.length) return null;
+    m.set(id, s.slice(i + 4, i + 4 + n));
+    i += 4 + n;
+  }
+  return m;
+}
+
+export type LeituraPix =
+  | { ok: true; tipo: ConfigOrcamento['pixTipo']; chave: string; nome: string; cidade: string; temValor: boolean; codigo: string }
+  | { ok: false; erro: string };
+
+/** Lê o "Pix copia e cola" (ou o texto do QR) que o banco gera: chave, tipo, nome e cidade. */
+export function lerPixBanco(texto: string): LeituraPix {
+  const s = texto.replace(/[\r\n\t]+/g, '').trim();
+  if (!s.startsWith('000201')) return { ok: false, erro: 'Isso não parece um Pix copia e cola. Copie o código no app do banco, na área de receber ou cobrar.' };
+  if (s.length < 30 || crc16(s.slice(0, -4)) !== s.slice(-4).toUpperCase()) return { ok: false, erro: 'O código veio cortado ou alterado. Copie de novo no app do banco.' };
+  const m = campos(s);
+  const conta = m && m.get('26') ? campos(m.get('26')!) : null;
+  if (!m || !conta || (conta.get('00') ?? '').toLowerCase() !== 'br.gov.bcb.pix') return { ok: false, erro: 'Não achei a chave Pix dentro do código.' };
+  const bruta = conta.get('01');
+  if (!bruta) return { ok: false, erro: 'Este código é de cobrança com link (Pix dinâmico). Gere no banco um QR de receber sem valor e cole aqui.' };
+  const d = bruta.replace(/\D/g, '');
+  const tipo: ConfigOrcamento['pixTipo'] = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bruta)
+    ? 'aleatoria'
+    : bruta.includes('@')
+      ? 'email'
+      : bruta.startsWith('+')
+        ? 'celular'
+        : d.length === 14
+          ? 'cnpj'
+          : 'cpf';
+  const chave = tipo === 'celular' ? bruta : tipo === 'aleatoria' || tipo === 'email' ? bruta.toLowerCase() : d;
+  return { ok: true, tipo, chave, nome: m.get('59') ?? '', cidade: m.get('60') ?? '', temValor: m.has('54'), codigo: s };
 }
 
 // ---------------------------------------------------------------- PDV e backup

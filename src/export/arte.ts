@@ -161,6 +161,24 @@ function recortar(ctx: CanvasRenderingContext2D, m: CamadaArte['mascara'], b: Ca
 }
 
 /** Desenha a imagem cobrindo a caixa, com zoom e deslocamento. */
+/** Desenha a foto e faz a parte de baixo dela sumir aos poucos, mostrando o fundo (e a textura) por trás. */
+function cobrirEsmaecendo(ctx: CanvasRenderingContext2D, origem: HTMLImageElement, r: Caixa, a: AjusteFoto) {
+  const w = Math.ceil(r.w), h = Math.ceil(r.h);
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const o = cv.getContext('2d')!;
+  cobrir(o, origem, { x: 0, y: 0, w, h }, a);
+  o.globalCompositeOperation = 'destination-out';
+  const g = o.createLinearGradient(0, h * 0.45, 0, h);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.7, 'rgba(0,0,0,.85)');
+  g.addColorStop(1, 'rgba(0,0,0,1)');
+  o.fillStyle = g;
+  o.fillRect(0, h * 0.45, w, h * 0.55 + 1);
+  ctx.drawImage(cv, r.x, r.y);
+}
+
 function cobrir(ctx: CanvasRenderingContext2D, origem: HTMLImageElement, b: Caixa, a: AjusteFoto) {
   const img = fotoAjustada(origem, a);
   const s = Math.max(b.w / img.width, b.h / img.height) * Math.max(1, a.zoom);
@@ -442,8 +460,10 @@ export function desenharArte(ctx: CanvasRenderingContext2D, estilo: EstiloArte, 
     }
     if (c.tipo === 'foto') {
       const r = recortar(ctx, c.mascara, b);
-      if (op.foto) cobrir(ctx, op.foto, r, op.ajuste);
-      else {
+      if (op.foto) {
+        if (c.esmaecer) cobrirEsmaecendo(ctx, op.foto, r, op.ajuste);
+        else cobrir(ctx, op.foto, r, op.ajuste);
+      } else {
         ctx.fillStyle = corArte('escuro', op.loja, op.variacao);
         ctx.globalAlpha = 0.25;
         ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -617,4 +637,34 @@ export async function videoDasFotos(estilo: EstiloArte, k: ConteudoArte, op: Opc
   stream.getTracks().forEach((s) => s.stop());
   progresso(1);
   return { blob: new Blob(partes, { type: tipo.mime.split(';')[0] }), ext: tipo.ext };
+}
+
+/** Folha A4 deitada com 8 panfletos (4 × 2) e marcas de corte, em PDF. */
+export async function folhaPanfletos(arte: Blob): Promise<Blob> {
+  const img = await createImageBitmap(arte);
+  const W = 3508, H = 2480, cw = 877, ch = 1240;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) ctx.drawImage(img, i * cw, j * ch, cw, ch);
+  // marcas de corte nas bordas (fora da arte não há margem: ficam por cima, curtas)
+  ctx.strokeStyle = 'rgba(0,0,0,.55)';
+  ctx.lineWidth = 3;
+  const t = 36;
+  ctx.beginPath();
+  for (let i = 1; i < 4; i++) {
+    ctx.moveTo(i * cw, 0); ctx.lineTo(i * cw, t);
+    ctx.moveTo(i * cw, H - t); ctx.lineTo(i * cw, H);
+  }
+  ctx.moveTo(0, ch); ctx.lineTo(t, ch);
+  ctx.moveTo(W - t, ch); ctx.lineTo(W, ch);
+  ctx.stroke();
+  const jpg = cv.toDataURL('image/jpeg', 0.9);
+  const { jsPDF } = await import('jspdf');
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  pdf.addImage(jpg, 'JPEG', 0, 0, 297, 210);
+  return pdf.output('blob');
 }

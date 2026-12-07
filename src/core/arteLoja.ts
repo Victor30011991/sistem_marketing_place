@@ -18,6 +18,14 @@ export interface DadosArte {
   catalogo: string;
   /** o mesmo link, curto para ler: temperei.github.io/pedir */
   catalogoTexto: string;
+  /** cartão de visitas da loja (para o QR "Catálogo" das placas): de lá a pessoa vai ao catálogo, Instagram e WhatsApp */
+  cartao: string;
+  /** temperei.github.io */
+  cartaoTexto: string;
+  /** cartão de visitas marcado como "panfleto" (o pedido chega dizendo de onde veio) */
+  cartaoPanfleto: string;
+  endereco: string;
+  telefone: string;
   instagram: string;
   instagramUrl: string;
   whatsapp: string;
@@ -55,6 +63,8 @@ function chaveLegivel(cfg: ConfigOrcamento): string {
   const d = c.replace(/\D/g, '');
   if (cfg.pixTipo === 'cnpj' && d.length === 14) return `CNPJ ${d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')}`;
   if (cfg.pixTipo === 'cpf' && d.length === 11) return `CPF ${d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')}`;
+  // chave aleatória não diz nada para o cliente: a arte mostra só o nome (o QR leva a chave)
+  if (cfg.pixTipo === 'aleatoria') return '';
   if (cfg.pixTipo === 'celular') {
     const n = d.startsWith('55') && d.length >= 12 ? d.slice(2) : d;
     return n.length === 11 ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : c;
@@ -66,6 +76,7 @@ export function dadosArteLoja(loja: StoreInfo, cfg: ConfigOrcamento | null, base
   const v = vitrineDe(loja);
   const dominio = (v.linkCurto ?? '').trim();
   const catalogo = dominio ? `https://${dominio}/pedir` : linkCardapio(baseSistema);
+  const cartao = dominio ? `https://${dominio}/` : linkCardapio(baseSistema).replace(/\?.*$/, '') + '#/loja';
   const { insta, whats } = contatosLoja(loja);
   const w = whats.replace(/\D/g, '');
   return {
@@ -76,6 +87,11 @@ export function dadosArteLoja(loja: StoreInfo, cfg: ConfigOrcamento | null, base
     pix: cfg ? pixSemValor(cfg) : null,
     catalogo,
     catalogoTexto: catalogo.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+    cartao,
+    cartaoPanfleto: `${linkCardapio(baseSistema)}?o=panfleto#/loja`,
+    endereco: (loja.endereco ?? '').trim(),
+    telefone: whats || (loja.telefone ?? '').trim(),
+    cartaoTexto: cartao.replace(/^https?:\/\//, '').replace(/\/$/, '').replace(/#\/loja$/, ''),
     instagram: insta,
     instagramUrl: insta ? `https://instagram.com/${insta.slice(1)}` : '',
     whatsapp: whats,
@@ -88,8 +104,11 @@ export const CAMPOS_LOJA: { chave: string; rotulo: string }[] = [
   { chave: '{horarios}', rotulo: 'Horários' },
   { chave: '{pix_nome}', rotulo: 'Nome do Pix' },
   { chave: '{pix_chave}', rotulo: 'Chave Pix' },
-  { chave: '{catalogo}', rotulo: 'Link do catálogo' },
+  { chave: '{cartao}', rotulo: 'Link do cartão de visitas' },
+  { chave: '{catalogo}', rotulo: 'Link direto do catálogo' },
   { chave: '{instagram}', rotulo: 'Instagram' },
+  { chave: '{endereco}', rotulo: 'Endereço' },
+  { chave: '{telefone}', rotulo: 'Telefone' },
   { chave: '{whatsapp}', rotulo: 'WhatsApp' },
 ];
 
@@ -102,6 +121,9 @@ export function preencher(texto: string, d: DadosArte | undefined): string {
     pix_nome: d.pixNome,
     pix_chave: d.pixChave,
     catalogo: d.catalogoTexto,
+    cartao: d.cartaoTexto,
+    endereco: d.endereco,
+    telefone: d.telefone,
     instagram: d.instagram,
     whatsapp: d.whatsapp,
   };
@@ -121,9 +143,11 @@ export function preencher(texto: string, d: DadosArte | undefined): string {
 }
 
 /** O que vai dentro de cada QR. */
-export type FonteQr = 'pix' | 'catalogo' | 'instagram' | 'whatsapp' | 'link';
+export type FonteQr = 'pix' | 'cartao' | 'panfleto' | 'catalogo' | 'instagram' | 'whatsapp' | 'link';
 export const FONTES_QR: { id: FonteQr; rotulo: string }[] = [
-  { id: 'catalogo', rotulo: 'Catálogo' },
+  { id: 'cartao', rotulo: 'Cartão de visitas (catálogo, Instagram e WhatsApp)' },
+  { id: 'panfleto', rotulo: 'Cartão de visitas, contando como panfleto' },
+  { id: 'catalogo', rotulo: 'Catálogo direto' },
   { id: 'pix', rotulo: 'Pix da loja' },
   { id: 'instagram', rotulo: 'Instagram' },
   { id: 'whatsapp', rotulo: 'WhatsApp' },
@@ -131,8 +155,10 @@ export const FONTES_QR: { id: FonteQr; rotulo: string }[] = [
 ];
 export function textoQr(fonte: FonteQr | undefined, link: string | undefined, d: DadosArte | undefined): string | null {
   if (!d) return null;
-  switch (fonte ?? 'catalogo') {
+  switch (fonte ?? 'cartao') {
     case 'pix': return d.pix;
+    case 'cartao': return d.cartao;
+    case 'panfleto': return d.cartaoPanfleto;
     case 'catalogo': return d.catalogo;
     case 'instagram': return d.instagramUrl || null;
     case 'whatsapp': return d.whatsappUrl || null;

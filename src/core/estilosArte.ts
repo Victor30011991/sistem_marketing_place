@@ -7,6 +7,7 @@ export const FORMATOS_ARTE = {
   feed: { rotulo: 'Feed (4:5)', w: 1080, h: 1350 },
   story: { rotulo: 'Story e Reel (9:16)', w: 1080, h: 1920 },
   a4: { rotulo: 'A4 para imprimir', w: 1240, h: 1754 },
+  panfleto: { rotulo: 'Panfleto 7,4 × 10,5 cm (8 por folha A4)', w: 877, h: 1240 },
 } as const;
 export type FormatoArte = keyof typeof FORMATOS_ARTE;
 
@@ -87,9 +88,81 @@ export const ESTILO_LOJA: EstiloArte = {
     c('texto', 0.03, 0.71, 0.46, 0.085, { campo: 'livre', texto: '{pix_nome}\n{pix_chave}', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
     c('forma', 0.4985, 0.455, 0.003, 0.34, { cor: 'escuro', opacidade: 0.45 }),
     c('texto', 0.52, 0.455, 0.44, 0.045, { campo: 'livre', texto: 'Catálogo', familia: 'forte', tamanho: 0.07, cor: 'escuro', maiusculas: true }),
-    c('qr', 0.56, 0.505, 0.36, 0.2, { qr: 'catalogo' }),
-    c('texto', 0.51, 0.71, 0.46, 0.06, { campo: 'livre', texto: '{catalogo}\nAponte a câmera e peça', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
+    c('qr', 0.56, 0.505, 0.36, 0.2, { qr: 'cartao' }),
+    c('texto', 0.51, 0.71, 0.46, 0.06, { campo: 'livre', texto: '{cartao}\nAponte a câmera e peça', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
     c('texto', 0.06, 0.84, 0.88, 0.12, { campo: 'livre', texto: 'Confira o catálogo dos produtos {loja}!', familia: 'forte', tamanho: 0.085, cor: 'escuro', maiusculas: true }),
+  ],
+};
+
+/** Placa só com o QR do Pix (balcão, caixa). */
+export const ESTILO_PIX: EstiloArte = {
+  id: 'loja-pix',
+  nome: 'Placa do Pix',
+  fundo: 'kraft',
+  textura: 'papel',
+  camadas: [
+    c('logo', 0.25, 0.035, 0.5, 0.2, { mascara: 'retangulo', semFundo: true }),
+    c('texto', 0.06, 0.255, 0.88, 0.075, { campo: 'livre', texto: 'Pague com Pix', familia: 'forte', tamanho: 0.11, cor: 'escuro', maiusculas: true }),
+    c('forma', 0.2, 0.345, 0.6, 0.0022, { cor: 'escuro', opacidade: 0.45 }),
+    c('qr', 0.15, 0.37, 0.7, 0.4, { qr: 'pix' }),
+    c('texto', 0.05, 0.785, 0.9, 0.085, { campo: 'livre', texto: '{pix_nome}\n{pix_chave}', familia: 'simples', tamanho: 0.04, cor: 'escuro' }),
+    c('texto', 0.06, 0.885, 0.88, 0.07, { campo: 'livre', texto: 'Aponte a câmera do celular e digite o valor', familia: 'simples', tamanho: 0.034, cor: 'escuro' }),
+  ],
+};
+
+/** Placa só com o QR do catálogo (mesa, vitrine, sacola). */
+export const ESTILO_CATALOGO: EstiloArte = {
+  id: 'loja-catalogo',
+  nome: 'Placa do catálogo',
+  fundo: 'kraft',
+  textura: 'papel',
+  camadas: [
+    c('logo', 0.25, 0.035, 0.5, 0.2, { mascara: 'retangulo', semFundo: true }),
+    c('texto', 0.06, 0.255, 0.88, 0.075, { campo: 'livre', texto: 'Faça seu pedido', familia: 'forte', tamanho: 0.11, cor: 'escuro', maiusculas: true }),
+    c('forma', 0.2, 0.345, 0.6, 0.0022, { cor: 'escuro', opacidade: 0.45 }),
+    c('qr', 0.15, 0.37, 0.7, 0.4, { qr: 'cartao' }),
+    c('texto', 0.05, 0.785, 0.9, 0.05, { campo: 'livre', texto: '{cartao}', familia: 'simples', tamanho: 0.04, cor: 'escuro' }),
+    c('texto', 0.06, 0.85, 0.88, 0.11, { campo: 'livre', texto: 'Aponte a câmera e veja todos os produtos da {loja}', familia: 'forte', tamanho: 0.06, cor: 'escuro', maiusculas: true }),
+  ],
+};
+
+/** Os dois QR lado a lado, sem horários. */
+export const ESTILO_QRS: EstiloArte = {
+  id: 'loja-qrs',
+  nome: 'Pix e catálogo',
+  fundo: 'kraft',
+  textura: 'papel',
+  camadas: [
+    c('logo', 0.25, 0.04, 0.5, 0.22, { mascara: 'retangulo', semFundo: true }),
+    c('texto', 0.04, 0.31, 0.44, 0.05, { campo: 'livre', texto: 'Chave Pix', familia: 'forte', tamanho: 0.075, cor: 'escuro', maiusculas: true }),
+    c('qr', 0.06, 0.37, 0.4, 0.23, { qr: 'pix' }),
+    c('texto', 0.02, 0.61, 0.48, 0.09, { campo: 'livre', texto: '{pix_nome}\n{pix_chave}', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
+    c('forma', 0.4985, 0.31, 0.003, 0.4, { cor: 'escuro', opacidade: 0.45 }),
+    c('texto', 0.52, 0.31, 0.44, 0.05, { campo: 'livre', texto: 'Catálogo', familia: 'forte', tamanho: 0.075, cor: 'escuro', maiusculas: true }),
+    c('qr', 0.54, 0.37, 0.4, 0.23, { qr: 'cartao' }),
+    c('texto', 0.51, 0.61, 0.47, 0.07, { campo: 'livre', texto: '{cartao}\nAponte a câmera e peça', familia: 'simples', tamanho: 0.03, cor: 'escuro' }),
+    c('texto', 0.06, 0.78, 0.88, 0.15, { campo: 'livre', texto: 'Confira o catálogo dos produtos {loja}!', familia: 'forte', tamanho: 0.09, cor: 'escuro', maiusculas: true }),
+  ],
+};
+
+/** Mini panfleto do porta a porta (7,4 × 10,5 cm, 8 por folha A4). */
+export const ESTILO_PANFLETO: EstiloArte = {
+  id: 'panfleto',
+  nome: 'Panfleto porta a porta',
+  fundo: 'creme',
+  textura: 'papel',
+  camadas: [
+    c('foto', 0, 0, 1, 0.27, { esmaecer: true }),
+    c('logo', 0.34, 0.14, 0.32, 0.226, {}),
+    c('texto', 0.05, 0.385, 0.9, 0.13, { campo: 'livre', texto: 'Temperos frescos,\na granel', familia: 'elegante', tamanho: 0.085, cor: 'escuro' }),
+    c('texto', 0.05, 0.515, 0.9, 0.04, { campo: 'livre', texto: 'A partir de 100 g · Entrega na cidade', familia: 'simples', tamanho: 0.039, cor: 'escuro' }),
+    c('forma', 0.064, 0.593, 0.872, 0.266, { cor: 'branco', raio: 0.03 }),
+    c('qr', 0.09, 0.608, 0.33, 0.236, { qr: 'panfleto' }),
+    c('texto', 0.45, 0.62, 0.5, 0.065, { campo: 'livre', texto: 'Aponte a câmera', familia: 'forte', tamanho: 0.064, cor: 'primaria', maiusculas: true }),
+    c('texto', 0.45, 0.69, 0.5, 0.04, { campo: 'livre', texto: 'Catálogo, WhatsApp e Pix', familia: 'simples', tamanho: 0.034, cor: 'escuro' }),
+    c('texto', 0.45, 0.745, 0.48, 0.08, { campo: 'livre', texto: '10% na 1ª compra\ncupom VIZINHO10', familia: 'simples', tamanho: 0.036, cor: 'destaque' }),
+    c('forma', 0, 0.879, 1, 0.121, { cor: 'primaria' }),
+    c('texto', 0.05, 0.895, 0.9, 0.09, { campo: 'livre', texto: '{endereco}\n{telefone}', familia: 'simples', tamanho: 0.036, cor: 'branco' }),
   ],
 };
 
@@ -189,6 +262,10 @@ export const ESTILOS_PRONTOS: EstiloArte[] = [
     ],
   },
   ESTILO_LOJA,
+  ESTILO_QRS,
+  ESTILO_PIX,
+  ESTILO_CATALOGO,
+  ESTILO_PANFLETO,
 ];
 
 /** Slide do carrossel (um passo/item por slide) e o slide final. */
@@ -224,7 +301,7 @@ export function novaCamada(tipo: CamadaArte['tipo'], extra: Partial<CamadaArte> 
     foto: { x: 0.1, y: 0.1, w: 0.8, h: 0.6, mascara: 'retangulo' },
     logo: { x: 0.42, y: 0.04, w: 0.16, h: 0.12 },
     lista: { x: 0.05, y: 0.2, w: 0.9, h: 0.6, familia: 'simples', tamanho: 0.04, cor: 'branco', faixa: 'escuro' },
-    qr: { x: 0.3, y: 0.55, w: 0.4, h: 0.25, qr: 'catalogo' },
+    qr: { x: 0.3, y: 0.55, w: 0.4, h: 0.25, qr: 'cartao' },
     selo: { x: 0.64, y: 0.6, w: 0.3, h: 0.24, campo: 'preco', familia: 'forte', tamanho: 0.05, cor: 'destaque', formaSelo: 'estrela', girar: -8 },
   };
   return { id: newId(), tipo, x: 0, y: 0, w: 0.5, h: 0.2, ...base[tipo], ...extra } as CamadaArte;
@@ -237,7 +314,7 @@ const fr = (v: unknown, d: number, min = 0, max = 1) => (typeof v === 'number' &
 const CORES: CorArte[] = ['primaria', 'destaque', 'creme', 'escuro', 'branco', 'kraft'];
 const cor = (v: unknown): CorArte | undefined => (CORES.includes(v as CorArte) ? (v as CorArte) : undefined);
 const TIPOS: CamadaArte['tipo'][] = ['foto', 'texto', 'forma', 'logo', 'enfeite', 'lista', 'selo', 'qr'];
-const FONTES_QR = ['pix', 'catalogo', 'instagram', 'whatsapp', 'link'] as const;
+const FONTES_QR = ['pix', 'cartao', 'panfleto', 'catalogo', 'instagram', 'whatsapp', 'link'] as const;
 const MASCARAS = ['retangulo', 'pote', 'circulo', 'arco', 'arredondado'] as const;
 const CAMPOS = ['titulo', 'subtitulo', 'chamada', 'preco', 'livre'] as const;
 
@@ -275,6 +352,7 @@ function camadaDe(v: unknown): CamadaArte | null {
   if (FONTES_QR.includes(v.qr as (typeof FONTES_QR)[number])) k.qr = v.qr as CamadaArte['qr'];
   if (typeof v.link === 'string') k.link = v.link.slice(0, 300);
   if (v.semFundo === true) k.semFundo = true;
+  if (v.esmaecer === true) k.esmaecer = true;
   return k;
 }
 
