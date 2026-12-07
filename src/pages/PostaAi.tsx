@@ -11,7 +11,7 @@ import { CAMPOS_LOJA, FONTES_QR, dadosArteLoja } from '../core/arteLoja';
 import { ANGULOS, TEMAS, entender, sugerirLegendas, type Sugestao, type Tema } from '../core/legendas';
 import { FORMATOS_IDEIA, TIPOS_IDEIA, frasesArriscadas, gerarIdeias, ideiaLivre, legendaCompleta, type Ideia } from '../core/postaai';
 import { CORES_ARTE, ENFEITES, ESTILOS_PRONTOS, FAMILIAS_ARTE, FORMATOS_ARTE, VARIACOES, corArte, novaCamada, type FormatoArte } from '../core/estilosArte';
-import { AJUSTE_PADRAO, FILTROS_FOTO, arteEmImagem, camadaEm, carregarImagem, carrosselEmImagens, desenharArte, garantirFontes, videoDasFotos, type AjusteFoto, type ConteudoArte, type OpcoesArte } from '../export/arte';
+import { AJUSTE_PADRAO, FILTROS_FOTO, arteEmImagem, camadaEm, folhaPanfletos, carregarImagem, carrosselEmImagens, desenharArte, garantirFontes, videoDasFotos, type AjusteFoto, type ConteudoArte, type OpcoesArte } from '../export/arte';
 import type { CamadaArte, ConfigPostaAi, EstiloArte, FonteSalva } from '../types';
 import '@fontsource-variable/caveat';
 import '@fontsource/bebas-neue';
@@ -56,6 +56,9 @@ function conteudoDe(i: Ideia): ConteudoArte {
   return { titulo: i.titulo, subtitulo: i.subtitulo, chamada: i.chamada, preco: i.preco ?? '', itens: i.itens };
 }
 
+const formatoDe = (i: Ideia): FormatoArte => (i.estilo === 'panfleto' ? 'panfleto' : i.formato === 'story' || i.formato === 'reel' ? 'story' : 'feed');
+const ROTULO_FORMATO: Record<FormatoArte, string> = { feed: 'Feed', story: 'Story', a4: 'A4', panfleto: 'Panfleto' };
+
 export default function PostaAi() {
   useDocumentTitle('Posta Aí');
   const { state, act } = useApp();
@@ -80,7 +83,7 @@ export default function PostaAi() {
   const [ideia, setIdeia] = useState<Ideia>(() => ideias.find((i) => !pa.postados?.[i.id]) ?? ideiaLivre());
   const [conteudo, setConteudo] = useState<ConteudoArte>(() => conteudoDe(ideia));
   const [legenda, setLegenda] = useState(() => legendaCompleta(ideia, loja, pa.cidade ?? '', insta));
-  const [formato, setFormato] = useState<FormatoArte>(ideia.formato === 'story' || ideia.formato === 'reel' ? 'story' : 'feed');
+  const [formato, setFormato] = useState<FormatoArte>(() => formatoDe(ideia));
   const estilos = useMemo(() => [...ESTILOS_PRONTOS, ...(pa.estilos ?? [])], [pa.estilos]);
   const [estiloId, setEstiloId] = useState(ideia.estilo);
   const [rascunho, setRascunho] = useState<EstiloArte | null>(null);
@@ -92,7 +95,7 @@ export default function PostaAi() {
     setIdeia(i);
     setConteudo(conteudoDe(i));
     setLegenda(legendaCompleta(i, loja, pa.cidade ?? '', insta));
-    setFormato(i.formato === 'story' || i.formato === 'reel' ? 'story' : 'feed');
+    setFormato(formatoDe(i));
     setEstiloId(i.estilo);
     setRascunho(null);
     setSelId(null);
@@ -350,6 +353,11 @@ export default function PostaAi() {
       const b = await arteEmImagem(estilo, conteudo, opcoes);
       await entregar([new File([b], nomeArq(formato, 'jpg'), { type: 'image/jpeg' })], acao);
     });
+  const folha = () =>
+    rodar('folha', async () => {
+      const b = await folhaPanfletos(await arteEmImagem(estilo, conteudo, opcoes));
+      await entregar([new File([b], nomeArq('8-por-folha-A4', 'pdf'), { type: 'application/pdf' })], 'baixar');
+    });
   const carrossel = () =>
     rodar('carrossel', async () => {
       const bs = await carrosselEmImagens(estilo, conteudo, opcoes, { titulo: 'Gostou? Salve e compartilhe!', subtitulo: insta ? `Pedidos pelo link da bio · ${insta}` : 'Pedidos pelo link da bio' });
@@ -590,7 +598,7 @@ export default function PostaAi() {
                 <div className="pa-seg" role="group" aria-label="Formato">
                   {(Object.keys(FORMATOS_ARTE) as FormatoArte[]).map((f) => (
                     <button key={f} type="button" aria-pressed={formato === f} className={formato === f ? 'on' : ''} onClick={() => setFormato(f)}>
-                      {f === 'feed' ? 'Feed' : f === 'story' ? 'Story' : 'A4'}
+                      {ROTULO_FORMATO[f]}
                     </button>
                   ))}
                 </div>
@@ -1051,6 +1059,11 @@ export default function PostaAi() {
             <Button variant="secondary" icon="download" disabled={!!ocupado} onClick={() => void imagem('baixar')}>
               Baixar arte
             </Button>
+            {formato === 'panfleto' && (
+              <Button variant="secondary" icon="download" disabled={!!ocupado} onClick={() => void folha()}>
+                {ocupado === 'folha' ? 'Gerando…' : 'Folha para imprimir (8 por A4)'}
+              </Button>
+            )}
             {conteudo.itens.length > 0 && (
               <Button variant="secondary" icon="copy" disabled={!!ocupado} onClick={() => void carrossel()}>
                 {ocupado === 'carrossel' ? 'Gerando…' : `Carrossel (${conteudo.itens.length + 2} imagens)`}

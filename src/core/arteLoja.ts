@@ -22,6 +22,10 @@ export interface DadosArte {
   cartao: string;
   /** temperei.github.io */
   cartaoTexto: string;
+  /** cartão de visitas marcado como "panfleto" (o pedido chega dizendo de onde veio) */
+  cartaoPanfleto: string;
+  endereco: string;
+  telefone: string;
   instagram: string;
   instagramUrl: string;
   whatsapp: string;
@@ -84,6 +88,9 @@ export function dadosArteLoja(loja: StoreInfo, cfg: ConfigOrcamento | null, base
     catalogo,
     catalogoTexto: catalogo.replace(/^https?:\/\//, '').replace(/\/$/, ''),
     cartao,
+    cartaoPanfleto: `${linkCardapio(baseSistema)}?o=panfleto#/loja`,
+    endereco: (loja.endereco ?? '').trim(),
+    telefone: whats || (loja.telefone ?? '').trim(),
     cartaoTexto: cartao.replace(/^https?:\/\//, '').replace(/\/$/, '').replace(/#\/loja$/, ''),
     instagram: insta,
     instagramUrl: insta ? `https://instagram.com/${insta.slice(1)}` : '',
@@ -100,6 +107,8 @@ export const CAMPOS_LOJA: { chave: string; rotulo: string }[] = [
   { chave: '{cartao}', rotulo: 'Link do cartão de visitas' },
   { chave: '{catalogo}', rotulo: 'Link direto do catálogo' },
   { chave: '{instagram}', rotulo: 'Instagram' },
+  { chave: '{endereco}', rotulo: 'Endereço' },
+  { chave: '{telefone}', rotulo: 'Telefone' },
   { chave: '{whatsapp}', rotulo: 'WhatsApp' },
 ];
 
@@ -113,6 +122,8 @@ export function preencher(texto: string, d: DadosArte | undefined): string {
     pix_chave: d.pixChave,
     catalogo: d.catalogoTexto,
     cartao: d.cartaoTexto,
+    endereco: d.endereco,
+    telefone: d.telefone,
     instagram: d.instagram,
     whatsapp: d.whatsapp,
   };
@@ -132,9 +143,10 @@ export function preencher(texto: string, d: DadosArte | undefined): string {
 }
 
 /** O que vai dentro de cada QR. */
-export type FonteQr = 'pix' | 'cartao' | 'catalogo' | 'instagram' | 'whatsapp' | 'link';
+export type FonteQr = 'pix' | 'cartao' | 'panfleto' | 'catalogo' | 'instagram' | 'whatsapp' | 'link';
 export const FONTES_QR: { id: FonteQr; rotulo: string }[] = [
   { id: 'cartao', rotulo: 'Cartão de visitas (catálogo, Instagram e WhatsApp)' },
+  { id: 'panfleto', rotulo: 'Cartão de visitas, contando como panfleto' },
   { id: 'catalogo', rotulo: 'Catálogo direto' },
   { id: 'pix', rotulo: 'Pix da loja' },
   { id: 'instagram', rotulo: 'Instagram' },
@@ -146,6 +158,7 @@ export function textoQr(fonte: FonteQr | undefined, link: string | undefined, d:
   switch (fonte ?? 'cartao') {
     case 'pix': return d.pix;
     case 'cartao': return d.cartao;
+    case 'panfleto': return d.cartaoPanfleto;
     case 'catalogo': return d.catalogo;
     case 'instagram': return d.instagramUrl || null;
     case 'whatsapp': return d.whatsappUrl || null;

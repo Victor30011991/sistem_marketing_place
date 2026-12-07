@@ -298,6 +298,17 @@ export const MODELOS_IDEIA: Modelo[] = [
     estilo: 'loja-qrs',
   },
   {
+    id: 'panfleto',
+    tipo: 'loja',
+    formato: 'post',
+    titulo: 'Panfleto porta a porta',
+    subtitulo: '8 por folha A4, com QR e cupom',
+    chamada: 'Aponte a câmera',
+    legenda: '',
+    tags: [],
+    estilo: 'panfleto',
+  },
+  {
     id: 'loja-pix',
     tipo: 'loja',
     formato: 'story',

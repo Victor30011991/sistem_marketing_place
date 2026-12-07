@@ -742,7 +742,9 @@ export interface CamadaArte {
   /** lista: cor das faixas */
   faixa?: CorArte;
   // qr
-  qr?: 'pix' | 'cartao' | 'catalogo' | 'instagram' | 'whatsapp' | 'link';
+  qr?: 'pix' | 'cartao' | 'panfleto' | 'catalogo' | 'instagram' | 'whatsapp' | 'link';
+  /** foto: a parte de baixo some na cor do fundo */
+  esmaecer?: boolean;
   /** qr: endereço quando é "outro link" */
   link?: string;
   // logo

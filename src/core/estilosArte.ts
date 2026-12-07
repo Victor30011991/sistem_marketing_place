@@ -7,6 +7,7 @@ export const FORMATOS_ARTE = {
   feed: { rotulo: 'Feed (4:5)', w: 1080, h: 1350 },
   story: { rotulo: 'Story e Reel (9:16)', w: 1080, h: 1920 },
   a4: { rotulo: 'A4 para imprimir', w: 1240, h: 1754 },
+  panfleto: { rotulo: 'Panfleto 7,4 × 10,5 cm (8 por folha A4)', w: 877, h: 1240 },
 } as const;
 export type FormatoArte = keyof typeof FORMATOS_ARTE;
 
@@ -144,6 +145,27 @@ export const ESTILO_QRS: EstiloArte = {
   ],
 };
 
+/** Mini panfleto do porta a porta (7,4 × 10,5 cm, 8 por folha A4). */
+export const ESTILO_PANFLETO: EstiloArte = {
+  id: 'panfleto',
+  nome: 'Panfleto porta a porta',
+  fundo: 'creme',
+  textura: 'papel',
+  camadas: [
+    c('foto', 0, 0, 1, 0.27, { esmaecer: true }),
+    c('logo', 0.34, 0.14, 0.32, 0.226, {}),
+    c('texto', 0.05, 0.385, 0.9, 0.13, { campo: 'livre', texto: 'Temperos frescos,\na granel', familia: 'elegante', tamanho: 0.085, cor: 'escuro' }),
+    c('texto', 0.05, 0.515, 0.9, 0.04, { campo: 'livre', texto: 'A partir de 100 g · Entrega na cidade', familia: 'simples', tamanho: 0.039, cor: 'escuro' }),
+    c('forma', 0.064, 0.593, 0.872, 0.266, { cor: 'branco', raio: 0.03 }),
+    c('qr', 0.09, 0.608, 0.33, 0.236, { qr: 'panfleto' }),
+    c('texto', 0.45, 0.62, 0.5, 0.065, { campo: 'livre', texto: 'Aponte a câmera', familia: 'forte', tamanho: 0.064, cor: 'primaria', maiusculas: true }),
+    c('texto', 0.45, 0.69, 0.5, 0.04, { campo: 'livre', texto: 'Catálogo, WhatsApp e Pix', familia: 'simples', tamanho: 0.034, cor: 'escuro' }),
+    c('texto', 0.45, 0.745, 0.48, 0.08, { campo: 'livre', texto: '10% na 1ª compra\ncupom VIZINHO10', familia: 'simples', tamanho: 0.036, cor: 'destaque' }),
+    c('forma', 0, 0.879, 1, 0.121, { cor: 'primaria' }),
+    c('texto', 0.05, 0.895, 0.9, 0.09, { campo: 'livre', texto: '{endereco}\n{telefone}', familia: 'simples', tamanho: 0.036, cor: 'branco' }),
+  ],
+};
+
 export const ESTILOS_PRONTOS: EstiloArte[] = [
   {
     id: 'pote',
@@ -243,6 +265,7 @@ export const ESTILOS_PRONTOS: EstiloArte[] = [
   ESTILO_QRS,
   ESTILO_PIX,
   ESTILO_CATALOGO,
+  ESTILO_PANFLETO,
 ];
 
 /** Slide do carrossel (um passo/item por slide) e o slide final. */
@@ -291,7 +314,7 @@ const fr = (v: unknown, d: number, min = 0, max = 1) => (typeof v === 'number' &
 const CORES: CorArte[] = ['primaria', 'destaque', 'creme', 'escuro', 'branco', 'kraft'];
 const cor = (v: unknown): CorArte | undefined => (CORES.includes(v as CorArte) ? (v as CorArte) : undefined);
 const TIPOS: CamadaArte['tipo'][] = ['foto', 'texto', 'forma', 'logo', 'enfeite', 'lista', 'selo', 'qr'];
-const FONTES_QR = ['pix', 'cartao', 'catalogo', 'instagram', 'whatsapp', 'link'] as const;
+const FONTES_QR = ['pix', 'cartao', 'panfleto', 'catalogo', 'instagram', 'whatsapp', 'link'] as const;
 const MASCARAS = ['retangulo', 'pote', 'circulo', 'arco', 'arredondado'] as const;
 const CAMPOS = ['titulo', 'subtitulo', 'chamada', 'preco', 'livre'] as const;
 
@@ -329,6 +352,7 @@ function camadaDe(v: unknown): CamadaArte | null {
   if (FONTES_QR.includes(v.qr as (typeof FONTES_QR)[number])) k.qr = v.qr as CamadaArte['qr'];
   if (typeof v.link === 'string') k.link = v.link.slice(0, 300);
   if (v.semFundo === true) k.semFundo = true;
+  if (v.esmaecer === true) k.esmaecer = true;
   return k;
 }
 
