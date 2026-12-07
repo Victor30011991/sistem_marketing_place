@@ -9,6 +9,7 @@ import { vitrineDe } from '../core/vitrine';
 import type { CupomCardapio } from '../types';
 
 const SUGESTOES: Omit<CupomCardapio, 'id'>[] = [
+  { codigo: 'VIZINHO10', tipo: 'pct', valor: 10, minimo: 0, ativo: true, nota: 'Panfleto (cupom igual para todos)' },
   { codigo: 'PRIMEIRA10', tipo: 'pct', valor: 10, minimo: 0, ativo: true, nota: 'Primeira compra' },
   { codigo: 'VOLTEI', tipo: 'valor', valor: 500, minimo: 3000, ativo: true, nota: 'Para quem sumiu' },
 ];
@@ -62,11 +63,11 @@ export default function CuponsCardapio() {
         </div>
       </div>
 
-      {!cupons.length && (
+      {SUGESTOES.some((s) => !cupons.some((c) => c.codigo === s.codigo)) && (
         <div className="cupons-vazio">
-          <p>Comece com um destes:</p>
+          <p>{cupons.length ? 'Prontos para usar:' : 'Comece com um destes:'}</p>
           <div className="row-gap wrap">
-            {SUGESTOES.map((s) => (
+            {SUGESTOES.filter((s) => !cupons.some((c) => c.codigo === s.codigo)).map((s) => (
               <Button key={s.codigo} variant="ghost" icon="plus" onClick={() => adicionar(s)}>
                 {s.codigo} · {s.nota}
               </Button>
